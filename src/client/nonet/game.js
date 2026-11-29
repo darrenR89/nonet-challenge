@@ -245,6 +245,7 @@ function notePracticed(){practicedNow=true;try{localStorage.setItem(PRACTICED,'1
 // demo mode: each time a mod turns it on, they start over as a new player, practice and all
 function asNewOnce(at){try{if(localStorage.getItem('nonet-as-new-at')!==String(at)){localStorage.removeItem(PRACTICED);localStorage.setItem('nonet-as-new-at',String(at))}}catch(e){}}
 function firstTimer(){return !practiced()&&twistDay===null&&!paused&&!(daily&&P)&&!(D&&(D.past||D.my&&D.my.score!==undefined||D.streak&&D.streak.played))}
+$('suInfo').onclick=()=>{journey.interaction('turns_info');explainTurns()};
 $('spSkip').onclick=()=>{notePracticed();journey.interaction('skip_practice');splashTwist();$('spPlay').click()};
 $('spPlay').onclick=()=>{
   if(tx.busy)return;if(firstTimer()){journey.interaction('first_practice');$('spPractice').click();return}if(D&&D.past&&!(daily&&P)){goToday();return}music.unlock();
@@ -297,11 +298,14 @@ let saveT=0;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(saveRun,400
 // ---------- retry and give up ----------
 // one retry a day on today's cube: it starts again from the turned cube, and the day's total is ×0.8
 // kicker: a small line over the title, like "Step 1 of 6" in the practice
-function ask(title,body,buttons,kicker){const m=$('modal');dnOpen=null;$('modalTitle').textContent=title;if(kicker)$('modalTitle').dataset.kicker=kicker;else delete $('modalTitle').dataset.kicker;$('modalTitle').classList.remove('vh');$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;
+// what to do when a modal is closed without one of its buttons (backdrop or Escape)
+let askDismiss=null;
+function closeAsk(){const m=$('modal');if(m.hidden)return;m.hidden=true;const d=askDismiss;askDismiss=null;if(d)d()}
+function ask(title,body,buttons,kicker,onDismiss){const m=$('modal');dnOpen=null;askDismiss=onDismiss||null;m.classList.remove('over-tx');$('modalTitle').textContent=title;if(kicker)$('modalTitle').dataset.kicker=kicker;else delete $('modalTitle').dataset.kicker;$('modalTitle').classList.remove('vh');$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;
   $('modalActs').innerHTML='';buttons.forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;
-    b.onclick=e=>{m.hidden=true;if(fn)fn(e)};$('modalActs').appendChild(b)});m.hidden=false;$('modalActs').lastElementChild?.focus()}
-$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').hidden=true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)$('modal').hidden=true});
+    b.onclick=e=>{m.hidden=true;askDismiss=null;if(fn)fn(e)};$('modalActs').appendChild(b)});m.hidden=false;$('modalActs').lastElementChild?.focus()}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeAsk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeAsk()});
 const canRetry=()=>online&&daily&&!sent&&retries===0&&stage<3;
 async function doRetry(){const r=await useRetry();if(!r){ask('Retry not available',`<p>${esc(lastError||'Could not reach the server.')}</p>`,[['OK']]);return}
   retries=r.retries;if(D)D.my.retries=retries;journey.interaction('retry');clearRun();restart();if(splashUp)hideSplash();updateRunButtons()}
@@ -338,6 +342,10 @@ function restart(){landCube();setLayout(P.layout||'mirror');alignMemo.clear();pa
 // Practice is a walkthrough: each step shows over the cube, OK closes it, and the thing to do glows.
 // Doing it brings up the next step. The wrong lock and the dashed squares are shown by the game itself
 // after OK, and then it fills in the cube until a quarter of the empty squares are left for the player.
+// how turns and the multiplier work: at the end of the practice, and behind "How turns work" on the setup screen
+const TURNS_EXPLAINED=`<ul class="turnsx"><li><b>0 turns:</b> the cube starts lined up. Just fill it in.</li><li><b>1 to 3 turns:</b> first dial the cube back in, the way you did in the practice, then fill it in.</li><li>Each turn adds to the <b>multiplier</b> on its button, and the multiplier counts for your whole score.</li><li>Dialling in also scores for using no extra turns, for speed, and for not using a suggested turn.</li></ul><p>You pick once a day, before you press Start.</p>`;
+// the setup screen sits in the transition layer, so this modal is raised above it
+function explainTurns(){ask('How turns work',`<div class="walkEnd"><p class="lead">More turns, more points, more to untangle.</p>${TURNS_EXPLAINED}</div>`,[['Got it',()=>$('suInfo').focus(),'primary']],'',()=>$('suInfo').focus());$('modal').classList.add('over-tx')}
 const WALK=[
   ['Step 1 of 6','Rotate','<p class="lead">The cube is one turn out of order.</p><ul><li><b>Red numbers</b> are out of place.</li><li>Tap the <b>pulsing arrow</b> to rotate that line the way it points and realign the puzzle.</li></ul>'],
   ['Step 2 of 6','Pick a square','<p class="lead">Lined up! Half the cube is filled in for you.</p><ul><li>Every face holds 1 to 9 once, and so does each line of nine across three faces.</li><li>Tap the <b>glowing square</b>: only one number fits there.</li></ul>'],
@@ -435,14 +443,16 @@ function finishStage2(){
   glideFrom=cubeBox();t2=nowSec();stage=3;sel=-1;clearRun();
   $('banner').hidden=true;updateRunButtons();
   // practice done: the same kind of modal as its steps, over the solved cube, a beat after the solve.
-  // Behind it, one button stays in case the modal is closed.
+  // One way out at a time: the button behind it shows only if the modal is closed without a choice.
+  // Misses cost nothing in practice, so they aren't counted here.
   if(isPrac()){journey.end(true,true,0);
     const back=()=>{tier=twistDay??Math.min(1,maxTurns(level));showSplash()},again=()=>{tier=PRACTICE;journey.start();newGame()};
-    $('results').hidden=false;$('results').innerHTML=`<button id="toEasy" class="primary">Back to today's cube</button>`;$('toEasy').onclick=back;
+    const showBack=()=>{if(!isPrac()||stage!==3||splashUp)return;$('results').hidden=false;$('results').innerHTML=`<button id="toEasy" class="primary">Back to today's cube</button>`;$('toEasy').onclick=back};
+    $('results').hidden=true;$('results').innerHTML='';
     const run=walkRun;
     setTimeout(()=>{if(run!==walkRun||!isPrac()||stage!==3||splashUp)return;
-      ask('Practice complete',`<div class="walkEnd"><p class="lead">You cleared the conflicts and filled the cube${wrong?`, with ${wrong} wrong lock${wrong===1?'':'s'}`:', with no wrong locks'}.</p><p>Today's cube works the same way, with fewer clues. Pick how many turns scramble it, or none and just fill it in.</p></div>`,
-        [['Practice again',again,'half'],["Today's cube",back,'primary half']],'Practice cube')},1200);
+      ask('Practice complete',`<div class="walkEnd"><p class="lead">You cleared the conflicts and filled the cube.</p><p>Today's cube works the same way, with fewer clues. Before you start, you pick how many turns scramble it:</p>${TURNS_EXPLAINED}</div>`,
+        [['Practice again',again,'half'],["Today's cube",back,'primary half']],'Practice cube',showBack)},1200);
     return}
   runScore=score();lastScore=null;
   if(!daily||tkUsed)journey.end(true,true,daily?0:runScore.total);
