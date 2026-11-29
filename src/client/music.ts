@@ -1,5 +1,5 @@
 // Music that builds as you play, in a new mood each run (music-gen.ts draws
-// the loops). Every loop starts on one shared clock and loops natively in Web
+// the loops), sent through a soft room so the piano and synths blend. Every loop starts on one shared clock and loops natively in Web
 // Audio, so the layers stay on the beat even when the game is busy; a layer
 // comes in or drops out by fading its volume on the next beat. Which layers play
 // when is in music-layers.ts. Short sounds for turns and locks are made here.
@@ -19,6 +19,8 @@ const STORE = 'nonet-sound'
 const LAST_MOOD = 'nonet-last-mood'
 // the mix: music sits well under the sound effects
 const MUSIC_LEVEL = 0.45
+// how much of the music is heard in the room, against the dry sound
+const ROOM_LEVEL = 0.35
 const SFX_LEVEL = 2.6
 
 type Track = {src: AudioBufferSourceNode; gain: GainNode; on: boolean}
@@ -106,11 +108,11 @@ function startTune(): void {
   // draw the loops a few at a time so the countdown animation stays smooth
   const order: LoopName[] = [
     'pad',
-    'pulse',
+    'keys',
     'bass',
     'beat',
     'bells',
-    'keys',
+    'pulse',
     'arp',
     'lead',
     'finale',
@@ -137,6 +139,26 @@ function startTune(): void {
     setTimeout(next, 0)
   }
   next()
+}
+
+/**
+ * A room's echo: two seconds of noise that fades out and darkens as it goes,
+ * a little different in each ear, for a convolver to play the music through.
+ */
+function roomEcho(c: AudioContext): AudioBuffer {
+  const n = Math.round(c.sampleRate * 2.2)
+  const buf = c.createBuffer(2, n, c.sampleRate)
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch)
+    let lp = 0
+    for (let i = 0; i < n; i++) {
+      const t = i / c.sampleRate
+      // the higher sounds die first, so the tail is warm
+      lp += (0.6 * Math.exp(-t * 1.5) + 0.05) * (Math.random() * 2 - 1 - lp)
+      d[i] = lp * Math.exp(-t * 2.6)
+    }
+  }
+  return buf
 }
 
 function setVolume(): void {
@@ -291,6 +313,11 @@ export const music = {
         bus = ctx.createGain()
         bus.gain.value = MUSIC_LEVEL
         bus.connect(master)
+        const room = ctx.createConvolver()
+        room.buffer = roomEcho(ctx)
+        const wet = ctx.createGain()
+        wet.gain.value = ROOM_LEVEL
+        bus.connect(room).connect(wet).connect(master)
         setVolume()
       } catch {
         return // no Web Audio here: play on in silence

@@ -39,32 +39,63 @@ test('every loop is exactly its beats long, so the layers stay in time', () => {
 test('all the layers together stay below clipping', () => {
   for (let seed = 0; seed < 40; seed++) {
     const m = moodFor(seed)
-    const len = renderLoop('pad', m).length
+    // the longest loops are 16 beats: tile the shorter ones under them
+    const len = renderLoop('lead', m).length
     const sum = new Float32Array(len)
     for (const name of names) {
       if (name === 'finale') continue
-      renderLoop(name, m).forEach((v, i) => {
-        sum[i] = (sum[i] ?? 0) + v
-      })
+      const loop = renderLoop(name, m)
+      for (let i = 0; i < len; i++)
+        sum[i] = (sum[i] ?? 0) + (loop[i % loop.length] ?? 0)
     }
     const peak = sum.reduce((p, v) => Math.max(p, Math.abs(v)), 0)
     assert.ok(peak < 1, `peak ${peak} for ${m.name}`)
   }
 })
 
-test('tunes differ in more than key: chords, swing, sounds and patterns', () => {
+test('tunes differ in more than key: chords, swing, pianos and patterns', () => {
   const moods = Array.from({length: 60}, (_, i) => moodFor(i))
   const kinds = (f: (m: (typeof moods)[number]) => unknown): number =>
     new Set(moods.map(m => JSON.stringify(f(m)))).size
   assert.ok(kinds(m => m.chords.length) === 2, 'two and four chord loops')
   assert.ok(kinds(m => m.swing) >= 3, 'straight and swung')
   const bpms = moods.map(m => m.bpm)
-  assert.ok(Math.min(...bpms) <= 80 && Math.max(...bpms) >= 120, 'tempos')
+  assert.ok(Math.min(...bpms) <= 68 && Math.max(...bpms) >= 96, 'tempos')
   assert.ok(kinds(m => m.voices.pad) >= 3, 'pad sounds')
-  assert.ok(kinds(m => m.padHits.length > 0) === 2, 'held and plucked chords')
-  assert.ok(kinds(m => m.voices.lead) >= 3, 'lead sounds')
-  assert.ok(kinds(m => m.arpRate) === 3, 'arpeggio speeds')
+  assert.ok(kinds(m => m.piano) === 3, 'pianos')
+  assert.ok(kinds(m => m.pianoHits) >= 4, 'piano rhythms')
+  assert.ok(kinds(m => m.pedal) === 3, 'pedal lengths')
+  assert.ok(kinds(m => m.arpRate) === 2, 'pluck speeds')
+  assert.ok(kinds(m => m.strings) >= 3, 'koto and shamisen')
+  assert.ok(kinds(m => m.bells) === 2, 'chimes and swells')
+  assert.ok(kinds(m => m.timpani) >= 3, 'timpani patterns')
   assert.ok(kinds(m => m.shaker) >= 3, 'shaker patterns')
+})
+
+test('the piano is played loosely but the same way every time', () => {
+  const m = moodFor(3)
+  const a = renderLoop('keys', m)
+  assert.deepEqual(a, renderLoop('keys', m))
+  assert.ok(
+    a.some(v => Math.abs(v) > 0.01),
+    'the piano is heard',
+  )
+  assert.ok(a.every(Number.isFinite))
+})
+
+test('the plucks answer the piano tune instead of playing over it', () => {
+  for (const seed of [2, 8, 21]) {
+    const m = moodFor(seed)
+    const beat = 60 / m.bpm
+    const arp = renderLoop('arp', m)
+    for (const [at] of m.melody) {
+      // the moment a tune note is struck, the plucks are quiet or fading
+      const i = Math.round((at + 0.1) * beat * RATE)
+      const near = arp.slice(i, i + Math.round(0.05 * RATE))
+      const peak = near.reduce((p, v) => Math.max(p, Math.abs(v)), 0)
+      assert.ok(peak < 0.06, `pluck of ${peak} under a tune note in ${m.name}`)
+    }
+  }
 })
 
 test('the chords share out the 8 beats evenly and repeat after them', () => {
@@ -82,8 +113,8 @@ test('melodies stay inside their loop', () => {
   for (let seed = 0; seed < 30; seed++) {
     const m = moodFor(seed)
     for (const [tune, beats] of [
-      [m.melody, 8],
-      [m.finale, 16],
+      [m.melody, LOOP_BEATS.lead],
+      [m.finale, LOOP_BEATS.finale],
     ] as const)
       for (const [at, len] of tune) assert.ok(at >= 0 && at + len <= beats)
   }
