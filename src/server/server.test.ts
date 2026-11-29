@@ -31,6 +31,7 @@ import {
 import type {Puzzle} from '../shared/model.js'
 import {code, type MoveLog} from '../shared/replay.ts'
 import {type RunStats, weekKey} from '../shared/scoring.ts'
+import {dayPuzzle} from './cube.ts'
 import {eventsSwitch} from './events.ts'
 import {clock, onReq, runDaily} from './server.ts'
 import {
@@ -332,11 +333,60 @@ async function get<T>(path: string): Promise<{status: number; body: T}> {
   return {status: rsp.status, body: (await rsp.json()) as T}
 }
 
+/**
+ * A move log that replays to these stats on this cube: the scramble undone (with extra turns there
+ * and back if the run took more), the ★ squares won first, the misses and helps, then every
+ * square, ending at the run's time. A run can't dial in with fewer turns than the scramble, or
+ * with turns of the other parity, so those come back corrected along with the log.
+ */
+function logFor(p: Puzzle, s: RunStats): {stats: RunStats; log: MoveLog} {
+  const k = p.moves.length
+  const turns = s.turns < k || (s.turns - k) % 2 ? k : s.turns
+  const t1 = Math.round(s.t1 * 10)
+  const end = Math.round((s.t1 + s.t2) * 10)
+  const log: MoveLog = []
+  for (const m of p.moves.slice().reverse())
+    log.push(0, code.turn([m[0], m[1], -m[2]]))
+  for (let i = k; i < turns; i += 2)
+    log.push(0, code.turn([0, 1, 1]), 0, code.turn([0, 1, -1]))
+  log.push(t1, code.dial)
+  for (const c of p.stars) log.push(t1, code.star(c))
+  const blanks = p.given.map((v, c) => (v ? -1 : c)).filter(c => c >= 0)
+  const won = p.stars.slice(0, s.starsWon)
+  const rest = blanks.filter(c => !won.includes(c))
+  // a regular square straight after the won ★ squares, so the others don't count
+  rest.sort((a, b) => Number(p.stars.includes(a)) - Number(p.stars.includes(b)))
+  const fill: number[] = []
+  for (let i = 0; i < s.hintsUsed; i++) fill.push(code.help)
+  const missAt = rest[0] ?? 0
+  for (let i = 0; i < s.wrong; i++)
+    fill.push(code.miss(missAt, ((p.sol[missAt] ?? 1) % 9) + 1))
+  for (const c of [...won, ...rest]) fill.push(code.lock(c, p.sol[c] ?? 0))
+  fill.forEach((c, i) => {
+    log.push(t1 + Math.round(((end - t1) * (i + 1)) / fill.length), c)
+  })
+  return {stats: {...s, turns, blanks: blanks.length}, log}
+}
+
 async function post<T>(
   path: string,
   body: unknown = {},
   headers: Record<string, string> = {},
 ): Promise<{status: number; body: T}> {
+  // a score sent without a move log gets one that matches its stats, as the game always sends one
+  const req = body as Partial<ScoreReq> & {noLog?: boolean}
+  if (
+    path === Endpoint.Score &&
+    req.stats &&
+    !req.log &&
+    !req.forfeit &&
+    !req.noLog &&
+    req.day &&
+    req.tier !== undefined
+  ) {
+    const p = await dayPuzzle(req.day, req.tier).catch(() => undefined)
+    if (p) body = {...req, ...logFor(p, req.stats)}
+  }
   const rsp = await fetch(`${serverURL}/${path}`, {
     body: JSON.stringify(body),
     headers: {'Content-Type': 'application/json', ...headers},
@@ -467,7 +517,7 @@ function cleanRun(p: Puzzle): {stats: RunStats; log: MoveLog} {
   return {stats: {...stats, blanks: blanks.length}, log}
 }
 
-test('a run’s move log is kept when it matches the run', async () => {
+test('a run counts only when its move log replays to its stats, and the log is kept', async () => {
   const start = await post<StartRsp>(Endpoint.Start, {tier: 2})
   const {stats, log} = cleanRun(start.body.puzzle)
   later(stats.t1 + stats.t2 + 5)
@@ -481,19 +531,37 @@ test('a run’s move log is kept when it matches the run', async () => {
   assert.equal(kept.score, r.body.total)
   assert.equal(kept.tier, 2)
 
-  // a log that doesn't match is dropped, and the run still counts
+  // a log that doesn't match the stats is refused, and the run stays off the boards
   as('t2_bob', 'bob')
   const s2 = await post<StartRsp>(Endpoint.Start, {tier: 2})
   const bad = cleanRun(s2.body.puzzle)
   later(bad.stats.t1 + bad.stats.t2 + 5)
-  const r2 = await post<ScoreRsp>(Endpoint.Score, {
+  const r2 = await post<ErrorRsp>(Endpoint.Score, {
     day,
     tier: 2,
     stats: {...bad.stats, wrong: 1},
     log: bad.log,
   })
-  assert.equal(r2.body.counted, true)
+  assert.equal(r2.status, 422)
   assert.equal(await redis.hGet(`runlog:${day}`, 't2_bob'), undefined)
+  // so is a made-up run with no moves at all, which used to go straight to #1
+  const r3 = await post<ErrorRsp>(Endpoint.Score, {
+    day,
+    tier: 2,
+    stats: bad.stats,
+    noLog: true,
+  })
+  assert.equal(r3.status, 422)
+  const daily = await get<DailyRsp>(Endpoint.Daily)
+  assert.equal(daily.body.boards.day.players, 1, 'only ann is on the board')
+  // the real run still counts afterwards
+  const r4 = await post<ScoreRsp>(Endpoint.Score, {
+    day,
+    tier: 2,
+    stats: bad.stats,
+    log: bad.log,
+  })
+  assert.equal(r4.body.counted, true)
 })
 
 test('the play of the week posts the best run with a replay, skipping players who switched it off', async () => {
@@ -1576,9 +1644,10 @@ test("Monday's post has the weekly top nine and the solve of the week, is pinned
   assert.deepEqual(posts, [
     "Nonet: today's cube · Mon 23 Nov",
     'Nonet · weekly top nine · week of Mon 16 Nov',
+    `Nonet · play of the week · u/bob on cube #320 · ${bob.body.total.toLocaleString('en-GB')} points`,
   ])
   // the week's post plays the week back; the text is what old Reddit shows
-  assert.deepEqual(customPosts.at(-1), {
+  assert.deepEqual(customPosts.at(-2), {
     entry: 'race',
     postData: {race: weekKey('2026-11-16'), from: '2026-11-16', final: true},
   })

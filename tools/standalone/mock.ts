@@ -5,6 +5,7 @@
 // State lives in localStorage, so it's per viewer and per browser.
 import {type Duel, duelResult, MAX_CHALLENGES, cleanName} from '../../src/shared/duel.ts'
 import {makeDay} from '../../src/shared/model.js'
+import {checkLog} from '../../src/shared/replay.ts'
 import {
   addDays,
   dayKey,
@@ -389,6 +390,13 @@ async function route(path: string, body: Record<string, unknown>): Promise<Respo
       const blanks = cube(day).tiers[tier]!.given.filter(v => !v).length
       const pen = rec.retries ? 0.8 : 1
       const breakdown = scoreRun(levelOf(day), tier, {...st, blanks})
+      // the real server only boards a run whose move log replays to these stats; the sweep reads
+      // this to catch a game change that would make real runs fail that check
+      if (!body.forfeit) {
+        const why = checkLog(cube(day).tiers[tier]!, {...st, blanks}, body.log)
+        ;(globalThis as {__logCheck?: string}).__logCheck = why ?? 'ok'
+        if (why) console.warn(`move log check failed: ${why}`)
+      }
       const total = body.forfeit ? 0 : Math.round(breakdown.total * pen)
       const counted = rec.score === undefined && !body.forfeit
       if (rec.score === undefined) {
