@@ -232,17 +232,7 @@ body {
   transition: none !important;
 }
 
-/* the glint (glint.ts): now and then a band of the game's cells ripples across the paper, drawn
-   on a canvas under everything on the card, and the streak sticker shudders and catches the
-   light as it passes */
-.cv-glint {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
+/* the glint (glint.ts): every 45 to 60 seconds the streak sticker shudders and catches the light */
 .cv-streak {
   overflow: hidden;
 }
@@ -289,11 +279,45 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .cv-glint {
-    display: none;
-  }
   .cv-streak.glint,
   .cv-streak.glint::after {
     animation: none;
+  }
+}
+
+/* the little cube (minicube.ts): the game's cube, small, turning slowly over the print */
+.cv-cube {
+  --mc-body: #121316;
+  --mc-top: #f6f5f0;
+  --mc-right: #e4e2da;
+  --mc-left: #d6d3c9;
+  --mc-gold: #f5c12e;
+  --mc-mark: #23252b;
+  display: block;
+  width: 96px;
+  height: 96px;
+  align-self: center;
+}
+/* tighter cards give it less room, and a played card's score and next steps take its place */
+.fit-1 .cv-cube {
+  width: 76px;
+  height: 76px;
+}
+.fit-2 .cv-cube {
+  width: 60px;
+  height: 60px;
+}
+.fit-3 .cv-cube,
+.is-done .cv-cube,
+.is-past .cv-cube {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  .cv-cube {
+    --mc-body: #0b0c0e;
+    --mc-top: #3b3e47;
+    --mc-right: #30333b;
+    --mc-left: #272a31;
+    --mc-mark: #eceae3;
   }
 }

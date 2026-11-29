@@ -14,6 +14,7 @@ import {
 import {getCard} from './api.ts'
 import {celebrate, PARTY} from './confetti.ts'
 import {startGlint} from './glint.ts'
+import {startMiniCube} from './minicube.ts'
 import {foldIntro} from './nonet/splash.js'
 
 // The feed card: the cover, with today's number, difficulty, the most a run can score,
@@ -164,9 +165,11 @@ void document.fonts?.ready.then(refit)
 
 // asked for straight away: the intro needs to know if today is already played
 const cardP = getCard()
+const mini = document.getElementById('minicube')
+if (mini instanceof HTMLCanvasElement) startMiniCube(mini)
 void intro().then(() => {
   refit()
-  // once the cover is in, a glint crosses it now and then
+  // once the cover is in, the streak sticker glints now and then
   startGlint()
 })
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
