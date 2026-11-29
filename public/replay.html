@@ -87,20 +87,27 @@
             <span id="wkPlayAt"></span>
           </p>
         </footer>
-        <div class="rp-end" id="rpEnd" hidden>
-          <span class="rp-kicker" id="rpEndTime"></span>
-          <div class="rp-big" id="rpEndScore"></div>
-          <p id="rpEndLine"></p>
-          <div class="rp-row">
-            <button type="button" id="rpAgain">Watch again</button
-            ><button type="button" class="wk-cta" id="rpToday">
-              Play today's cube
-            </button>
-          </div>
-          <p class="rp-pitch" id="rpPitch"></p>
-        </div>
         <p class="rp-empty" id="rpEmpty" hidden>This replay isn't available.</p>
       </main>
+      <section class="rp-end" id="rpEnd" aria-label="The run" hidden>
+        <img
+          class="rp-endmark"
+          src="/brand/nonet-wordmark-ink.svg"
+          alt="Nonet"
+          width="1000"
+          height="184"
+        >
+        <p class="rp-endwho" id="rpEndWho"></p>
+        <div class="rp-big" id="rpEndScore"></div>
+        <p class="rp-endline">
+          <span id="rpEndTime"></span> · <span id="rpEndLine"></span>
+        </p>
+        <div class="rp-row">
+          <button type="button" id="rpAgain">Watch again</button
+          ><button type="button" id="rpToday">Play today's cube</button>
+        </div>
+        <p class="rp-pitch" id="rpPitch"></p>
+      </section>
     </div>
     <script src="replay.js" type="module"></script>
   </body>

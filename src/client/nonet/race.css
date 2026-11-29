@@ -30,12 +30,9 @@
 .wr-lbl em{font-style:normal;color:var(--lead);font-variant-numeric:tabular-nums}
 .wr-mv{font:500 11px var(--code);margin-left:6px}
 .wr-mv.up{color:var(--ai)} .wr-mv.dn{color:var(--beni)}
-/* a total that sits on its bar takes the full ink colour, to read on the bar's shade */
-.wr-bar.full .wr-lbl em{color:var(--washi)}
 .wr-bar.me .wr-len{background:var(--yellow);box-shadow:none}
 .wr-bar.me .wr-lbl>span{color:var(--on-yellow)}
 .wr-bar.me .wr-lbl em{color:var(--washi)}
-.wr-bar.me.full .wr-lbl em{color:var(--on-yellow)}
 .wr-gap{margin:0;font:12px var(--code);color:var(--lead);text-align:center;min-height:18px}
 .wr-gap b{color:var(--washi);font-weight:500}
 .wr-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
@@ -48,12 +45,17 @@
 
 /* wide: the board on the left; the call-outs stacked down the right, then Replay and the footer */
 @media (min-width:600px){
-  .wr{flex-direction:row;gap:18px;padding:14px 18px 14px 14px}
-  .wr-board{flex:1}
-  .wr-side{flex:none;width:min(38%,260px);justify-content:flex-end;gap:10px}
+  :root{--row:31px}
+  .wr{flex-direction:row;gap:24px;padding:18px 22px 16px 20px}
+  .wr-board{flex:1;gap:11px}
+  .wr-days{gap:6px}
+  .wr-days button{min-height:30px}
+  .wr-bar{grid-template-columns:24px 1fr;gap:8px}
+  .wr-lbl{font-size:13px;padding:0 10px}
+  .wr-side{flex:none;width:min(36%,250px);justify-content:flex-end;gap:12px}
   .wr-side .wk-foot{flex-direction:column;align-items:flex-start;gap:6px}
-  .wr-trio{grid-template-columns:1fr;gap:8px}
-  .wr-trio div{padding:8px 10px;font-size:11px}
+  .wr-trio{grid-template-columns:1fr;gap:10px}
+  .wr-trio div{padding:10px 12px;font-size:11px}
   .wr-trio b{font-size:14px}
   .wr-head h1{font-size:22px}
 }

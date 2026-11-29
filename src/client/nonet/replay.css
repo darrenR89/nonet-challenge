@@ -49,14 +49,25 @@
 .rp-ctrls,.rp-row{display:flex;gap:6px}
 .rp-ctrls button{flex:1;padding:0 6px}
 
-/* the end: the run's numbers, watch again or play, and one line on the game for anyone new */
-.rp-end{position:absolute;inset:0;z-index:2;background:color-mix(in srgb,var(--sumi) 93%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:20px;text-align:center}
-.rp-end p{margin:0;color:var(--lead)}
-.rp-big{font:400 34px var(--display)}
-.rp-row{width:100%;max-width:320px}
-.rp-row button{flex:1}
-.rp-end .rp-pitch{max-width:300px;font:12px/1.4 var(--code)}
-.rp-pitch b{color:var(--washi);font-weight:500}
+/* the end: the whole post turns solid yellow, spine and all, like a poster for the run. The wordmark,
+   who played which day's cube, the score, Watch again or Play, then what Nonet is and where to play */
+.rp-end{position:absolute;inset:0;z-index:3;background:var(--yellow);color:#16130a;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px 24px;text-align:center}
+.rp-end p{margin:0}
+/* the paper grain and print would dull the yellow: they step away while the end shows */
+body:has(.rp-end:not([hidden]))::after,body:has(.rp-end:not([hidden]))::before{display:none}
+.rp-endmark{width:min(300px,78%);height:auto;display:block;margin-bottom:6px}
+.rp-endwho{font:500 13px var(--code);letter-spacing:.02em}
+.rp-big{font:400 40px/1.1 var(--display)}
+.rp-endline{font:13px var(--code)}
+.rp-row{display:flex;gap:8px;width:100%;max-width:340px;margin-top:4px}
+.rp-row button{flex:1;min-height:44px}
+.rp-end button{background:transparent;color:#16130a;border:2px solid #16130a}
+.rp-end button:hover{background:rgb(22 19 10 / .08)}
+.rp-end button#rpToday{background:#16130a;color:var(--yellow)}
+.rp-end button:focus-visible{outline-color:#16130a}
+.rp-end .rp-pitch{max-width:340px;font:13px/1.45 var(--code);border-top:1.5px solid #16130a;padding-top:10px;margin-top:4px}
+.rp-pitch b{font-weight:700}
+@media (max-height:440px){.rp-endmark{width:200px}.rp-big{font-size:30px}.rp-end{gap:8px}}
 .rp-empty{margin:auto;color:var(--lead)}
 @media (prefers-reduced-motion:reduce){.rp-cube{transition:none}.rp-st.flash,.rp-st.pop,.rp-st.wrong{animation:none}}
 

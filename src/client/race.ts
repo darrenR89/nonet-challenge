@@ -121,9 +121,8 @@ async function main(): Promise<void> {
               : String(k + 1)
       const len = b.querySelector<HTMLElement>('.wr-len')
       const w = (sumTo(r, d) / max) * 100
-      if (len) len.style.width = `${w}%`
-      // the total sits on the bar once the bar reaches it
-      b.classList.toggle('full', w > 78)
+      // the bars stop short of the totals, so a total never sits half on a bar
+      if (len) len.style.width = `calc((100% - 64px) * ${w / 100})`
       const em = b.querySelector('em')
       if (em) em.textContent = num(sumTo(r, d))
       const mv = b.querySelector('.wr-mv')

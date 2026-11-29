@@ -296,7 +296,8 @@ let saveT=0;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(saveRun,400
 
 // ---------- retry and give up ----------
 // one retry a day on today's cube: it starts again from the turned cube, and the day's total is ×0.8
-function ask(title,body,buttons){const m=$('modal');dnOpen=null;$('modalTitle').textContent=title;$('modalTitle').classList.remove('vh');$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;
+// kicker: a small line over the title, like "Step 1 of 6" in the practice
+function ask(title,body,buttons,kicker){const m=$('modal');dnOpen=null;$('modalTitle').textContent=title;if(kicker)$('modalTitle').dataset.kicker=kicker;else delete $('modalTitle').dataset.kicker;$('modalTitle').classList.remove('vh');$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;
   $('modalActs').innerHTML='';buttons.forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;
     b.onclick=e=>{m.hidden=true;if(fn)fn(e)};$('modalActs').appendChild(b)});m.hidden=false;$('modalActs').lastElementChild?.focus()}
 $('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').hidden=true});
@@ -338,16 +339,16 @@ function restart(){landCube();setLayout(P.layout||'mirror');alignMemo.clear();pa
 // Doing it brings up the next step. The wrong lock and the dashed squares are shown by the game itself
 // after OK, and then it fills in the cube until a quarter of the empty squares are left for the player.
 const WALK=[
-  ['Step 1 of 6 · Rotate','The cube has been shuffled by one turn. The red numbers are out of place. Tap the pulsing arrow to rotate that line the way it points and realign the puzzle.'],
-  ['Step 2 of 6 · Pick a square','Lined up! Half the cube is filled in for you. Every face holds 1 to 9 once, and so does each line of nine across three faces. Tap the glowing square: only one number fits there.'],
-  ['Step 3 of 6 · Pencil it in','Tap the glowing number on the pad. It goes in as a pencil note.'],
-  ['Step 4 of 6 · Lock it in','<p>Sure of it? Switch to Lock in, then tap the number again to place it.</p><p>This square is marked ★FIRST, one of the <b>★ lock-first squares</b>. On a scored cube there are three. Lock all three before any other square for +50 each, and a look at clues for tomorrow\'s cube.</p>'],
-  ['Step 5 of 6 · Wrong locks','<p>Locked in, and the star shows +50. Now watch a <b>wrong lock</b>: it shakes, won\'t stay, and on a scored cube costs 25 points. Here it\'s only flagged, but pencil in until you\'re sure.</p>',()=>walkWrong()],
-  ['Step 6 of 6 · Dashed squares','<p>Watch the <b>dashed squares</b>. Tap a square on a line\'s middle face and two sets of three squares are dashed: three on that face, and three on the far side of the cube. Both sets hold the same three numbers. Watch the cube turn to show the far set.</p>',()=>walkDashed()],
-  ['Your turn','<p>Most of the cube is filled in now. Finish the last quarter the same way: start where only one number fits. Nothing here is timed or scored.</p>']];
+  ['Step 1 of 6','Rotate','<p class="lead">The cube is one turn out of order.</p><ul><li><b>Red numbers</b> are out of place.</li><li>Tap the <b>pulsing arrow</b> to rotate that line the way it points and realign the puzzle.</li></ul>'],
+  ['Step 2 of 6','Pick a square','<p class="lead">Lined up! Half the cube is filled in for you.</p><ul><li>Every face holds 1 to 9 once, and so does each line of nine across three faces.</li><li>Tap the <b>glowing square</b>: only one number fits there.</li></ul>'],
+  ['Step 3 of 6','Pencil it in','<p class="lead">Tap the glowing number on the pad.</p><p>It goes in as a pencil note, so you can still change it.</p>'],
+  ['Step 4 of 6','Lock it in','<p class="lead">Sure of it? Switch to Lock in, then tap the number again.</p><p class="callout"><b>★FIRST</b> marks a lock-first square. A scored cube has three: lock all three before any other square for +50 each, and a look at clues for tomorrow\'s cube.</p>'],
+  ['Step 5 of 6','Wrong locks','<p class="lead">Locked in, and the star shows +50.</p><p>Now watch a <b>wrong lock</b>: it shakes and won\'t stay. On a scored cube it costs 25 points, so pencil in until you\'re sure.</p>',()=>walkWrong()],
+  ['Step 6 of 6','Dashed squares','<p class="lead">Watch the dashed squares.</p><ul><li>Tap a square on a line\'s middle face and two sets of three are dashed.</li><li>One set is on that face, the other on the far side of the cube.</li><li>Both hold the same three numbers. The cube turns to show you.</li></ul>',()=>walkDashed()],
+  ['Last step','Your turn','<p class="lead">Finish the last quarter of the cube.</p><p>Start where only one number fits. Nothing here is timed or scored.</p>']];
 let walk=-1,walkCell=-1,walkDigit=0,walkRun=0;
-function walkTo(n){if(n<=walk)return;walk=n;render();const [t,p,act]=WALK[n];
-  ask(t,`<div class="walkEnd">${p.startsWith('<')?p:`<p>${p}</p>`}</div>`,[[n===WALK.length-1?'Got it':'OK',()=>{render();if(act)act()},'primary']])}
+function walkTo(n){if(n<=walk)return;walk=n;render();const [k,t,p,act]=WALK[n];
+  ask(t,`<div class="walkEnd">${p}</div>`,[[n===WALK.length-1?'Got it':'OK',()=>{render();if(act)act()},'primary']],k)}
 // a demo step waits a beat between moves, and stops if the practice was restarted or left
 const walkWait=(run,ms)=>new Promise(res=>setTimeout(()=>res(run===walkRun&&isPrac()&&stage===2),ms));
 /** Puts the cube's best view on a square and selects it. */
@@ -382,7 +383,7 @@ let welcome=false;
 function coachTurn(){walk=-1;walkCell=-1;walkRun++;if(!isPrac()||stage!==1)return;if(tx.busy){setTimeout(coachTurn,200);return} // after the countdown, not over it
   showHint(true);
   if(!welcome){walkTo(0);return}welcome=false;
-  ask('Welcome to Nonet','<p>Nonet is sudoku on a cube. Every day has two stages: <b>Dial in</b>, where you rotate the scrambled cube until no numbers clash, then <b>Fill in</b>, where you complete it. This practice cube walks you through both, one step at a time.</p>',[['Start',()=>walkTo(0),'primary']])}
+  ask('Welcome to Nonet','<p>Nonet is sudoku on a cube. Every day has two stages: <b>Dial in</b>, where you rotate the scrambled cube until no numbers clash, then <b>Fill in</b>, where you complete it. This practice cube walks you through both, one step at a time.</p>',[['Start',()=>walkTo(0),'primary']],'Practice cube')}
 /** Step 2 on: the first square that only one number fits, and that number. It's the practice's ★ lock-first square. */
 function walkFill(){const c=singlesOrder(vals).find(i=>!vals[i]);const sol=c>=0?answer():null;
   if(c===undefined||!sol){walkTo(WALK.length-1);return}walkCell=c;walkDigit=sol[c];stars=new Set([c]);focusFace(faceOfNormal.get(k3(cells[c].n)));walkTo(1)}
@@ -433,9 +434,16 @@ function glideCube(){const a=glideFrom;glideFrom=null;if(!a||matchMedia('(prefer
 function finishStage2(){
   glideFrom=cubeBox();t2=nowSec();stage=3;sel=-1;clearRun();
   $('banner').hidden=true;updateRunButtons();
-  if(isPrac()){journey.end(true,true,0);$('results').hidden=false;$('results').innerHTML=`<h2>Practice complete</h2><p>You cleared the conflicts and filled the cube${wrong?` with ${wrong} wrong lock${wrong===1?'':'s'}`:' with no wrong locks'}. Today's cube works the same way, with fewer clues. Pick how many turns scramble it, or none and just fill it in. Practice cube on the start screen gives you another one.</p><button id="toEasy" class="primary">Back to today's cube</button>`;
-    // back to the start screen, where Play opens today's cube and Practice cube starts another
-    $('toEasy').onclick=()=>{tier=twistDay??Math.min(1,maxTurns(level));showSplash()};return}
+  // practice done: the same kind of modal as its steps, over the solved cube, a beat after the solve.
+  // Behind it, one button stays in case the modal is closed.
+  if(isPrac()){journey.end(true,true,0);
+    const back=()=>{tier=twistDay??Math.min(1,maxTurns(level));showSplash()},again=()=>{tier=PRACTICE;journey.start();newGame()};
+    $('results').hidden=false;$('results').innerHTML=`<button id="toEasy" class="primary">Back to today's cube</button>`;$('toEasy').onclick=back;
+    const run=walkRun;
+    setTimeout(()=>{if(run!==walkRun||!isPrac()||stage!==3||splashUp)return;
+      ask('Practice complete',`<div class="walkEnd"><p class="lead">You cleared the conflicts and filled the cube${wrong?`, with ${wrong} wrong lock${wrong===1?'':'s'}`:', with no wrong locks'}.</p><p>Today's cube works the same way, with fewer clues. Pick how many turns scramble it, or none and just fill it in.</p></div>`,
+        [['Another practice cube',again],["Back to today's cube",back,'primary']],'Practice cube')},1200);
+    return}
   runScore=score();lastScore=null;
   if(!daily||tkUsed)journey.end(true,true,daily?0:runScore.total);
   flying=true;void submitRun();

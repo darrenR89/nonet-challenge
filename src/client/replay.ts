@@ -71,6 +71,15 @@ function framesOf(start: number[], ev: LogEvent[]): Frame[] {
   })
 }
 
+/** A day in full, like "Thursday 19 November", for the end of the replay. */
+const longDay = (day: string): string =>
+  new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  })
+
 const clock = (tenths: number): string => {
   const s = Math.floor(tenths / 10)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -305,6 +314,8 @@ async function main(): Promise<void> {
 
   // end card
   $('rpEndTime').textContent = `Solved in ${clock(play.time * 10)}`
+  $('rpEndWho').textContent =
+    `u/${play.name} · cube #${play.cubeNo} · ${longDay(play.day)}`
   $('rpEndScore').textContent = `${play.score.toLocaleString('en-GB')} points`
   const starsLine = play.stars === 3 ? 'all three ★' : `${play.stars} ★`
   const misses =

@@ -416,6 +416,15 @@ button.danger{border-color:var(--beni);color:var(--beni)}
 .results .more .sharetxt{margin:0;padding:10px 12px;border-radius:8px;background:rgba(18,19,22,.07);font:500 13px/1.5 var(--code);white-space:pre-wrap}
 #modalBody .walkEnd p{margin:0 0 10px}
 #modalBody .walkEnd p:last-child{margin-bottom:0}
+/* a modal with a kicker (the practice steps): a bold small line over a bold title, then a bold lead
+   sentence and short points, so each step reads at a glance */
+.modal h3[data-kicker]{font:700 24px/1.2 var(--body)}
+.modal h3[data-kicker]::before{content:attr(data-kicker);display:block;margin-bottom:4px;font:700 12px/1.3 var(--code);letter-spacing:.14em;text-transform:uppercase;color:var(--gold-ink,var(--yellow))}
+#modalBody .walkEnd p.lead{font-weight:700;font-size:16px}
+#modalBody .walkEnd ul{margin:0 0 10px;padding-left:20px;font-size:15px;line-height:1.5}
+#modalBody .walkEnd li+li{margin-top:6px}
+#modalBody .walkEnd ul:last-child{margin-bottom:0}
+#modalBody .walkEnd p.callout{padding:8px 10px;border-left:3px solid var(--yellow);border-radius:4px;background:rgb(245 193 46 / .12);font-size:14px}
 #modalBody .sharetxt{margin:0 0 10px;padding:10px 12px;border-radius:8px;background:rgba(18,19,22,.07);font:500 13px/1.5 var(--code);white-space:pre-wrap;overflow-wrap:anywhere}
 .results .more button small{font-size:11px;opacity:.7;margin-left:4px}
 /* the guest's end card: what signing up saves */
@@ -562,6 +571,10 @@ button.danger{border-color:var(--beni);color:var(--beni)}
   /* the run's progress bar gets an ink outline so it reads on paper */
   .prow .pbar{height:8px;border-radius:3px;background:#f3f2ec;box-shadow:0 0 0 1.5px #23252b}
   .prow .pbar i{border-radius:0}
+  /* the number pad: the cube's own white squares, with ink digits */
+  .pad button{background:var(--cell-top);color:#23252b;border-color:#cfccc2}
+  .pad button:hover{border-color:#5b5f69}
+  .pad button.used{color:var(--lead)}
 }
 /* short windows (a desktop post): the cube's area may shrink so the page never scrolls */
 @media (max-height:600px){
