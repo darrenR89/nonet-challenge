@@ -527,6 +527,11 @@ test('the play of the week posts the best run with a replay, skipping players wh
   })
   assert.equal((await get<DailyRsp>(Endpoint.Daily)).body.feature, false)
 
+  // a mod's post by hand waits for the week to close: on the Saturday there is nothing yet
+  const early = await post<{showToast?: string}>(Endpoint.OnMenuReplayPost)
+  assert.match(early.body.showToast ?? '', /^No run to show for last week/)
+  // on Monday the week is closed, and the post shows it
+  later(2 * 86400)
   const menu = await post<{showToast?: {text: string}}>(
     Endpoint.OnMenuReplayPost,
   )

@@ -49,15 +49,15 @@
         "endpoint": "/internal/on/menu/new-post"
       },
       {
-        "label": "Nonet: post this week's board",
-        "description": "Post the week's top nine so far.",
+        "label": "Nonet: post last week's board",
+        "description": "Post last week's top nine, once the week has closed. It goes up on its own each Monday.",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/on/menu/week-post"
       },
       {
         "label": "Nonet: post the play of the week",
-        "description": "Post this week's best run so far as a replay. It goes up on its own each Monday.",
+        "description": "Post last week's best run as a replay, once the week has closed. It goes up on its own each Monday.",
         "location": "subreddit",
         "forUserType": "moderator",
         "endpoint": "/internal/on/menu/replay-post"

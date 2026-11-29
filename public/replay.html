@@ -18,57 +18,90 @@
     >
   </head>
   <body>
-    <main class="rp" id="rp" aria-busy="true">
-      <header class="rp-head">
-        <div class="rp-who">
-          <span class="rp-kicker">Play of the week</span>
-          <b id="rpName">Nonet</b>
-          <small id="rpMeta"></small>
+    <div class="wk">
+      <aside class="wk-spine" aria-hidden="true">
+        <img
+          class="wk-logo"
+          src="/brand/nonet-wordmark-vertical.svg"
+          alt=""
+          width="184"
+          height="952"
+        >
+        <span class="wk-imprint">Play of the week</span>
+        <span class="wk-where" id="wkWhere"></span>
+      </aside>
+      <main class="wk-main rp" id="rp" aria-busy="true">
+        <header class="rp-head">
+          <div class="rp-who">
+            <span class="rp-kicker">Play of the week</span>
+            <b id="rpName">Nonet</b>
+            <small id="rpMeta"></small>
+          </div>
+          <div class="rp-clock" id="rpClock">0:00</div>
+        </header>
+        <div class="rp-stats">
+          <div>Turns<b id="rpTurns">0</b></div>
+          <div>Locked<b id="rpLocked">0</b></div>
+          <div class="rp-miss">Misses<b id="rpMiss">0</b></div>
         </div>
-        <div class="rp-clock" id="rpClock">0:00</div>
-      </header>
-      <div class="rp-stats">
-        <div>Turns<b id="rpTurns">0</b></div>
-        <div>Locked<b id="rpLocked">0</b></div>
-        <div class="rp-miss">Misses<b id="rpMiss">0</b></div>
-      </div>
-      <div class="rp-stage"><div class="rp-cube" id="rpCube"></div></div>
-      <p class="rp-cap" id="rpCap" aria-live="polite"></p>
-      <div
-        class="rp-track"
-        id="rpTrack"
-        role="slider"
-        tabindex="0"
-        aria-label="Replay position"
-        aria-valuemin="0"
-        aria-valuemax="100"
-        aria-valuenow="0"
-      >
-        <div class="rail"></div>
-        <div class="fill" id="rpFill"></div>
-        <div class="knob" id="rpKnob"></div>
-      </div>
-      <div class="rp-ctrls">
-        <button type="button" id="rpPlay">Pause</button>
-        <button type="button" data-sp="slow" aria-pressed="false">Slow</button>
-        <button type="button" data-sp="normal" aria-pressed="true">
-          Normal
-        </button>
-        <button type="button" data-sp="fast" aria-pressed="false">Fast</button>
-      </div>
-      <div class="rp-end" id="rpEnd" hidden>
-        <span class="rp-kicker" id="rpEndTime"></span>
-        <div class="rp-big" id="rpEndScore"></div>
-        <p id="rpEndLine"></p>
-        <div class="rp-row">
-          <button type="button" id="rpAgain">Watch again</button
-          ><button type="button" class="rp-cta" id="rpToday">
-            Play today's cube
+        <div class="rp-stage" id="rpStage">
+          <div class="rp-cube" id="rpCube"></div>
+        </div>
+        <p class="rp-cap" id="rpCap" aria-live="polite"></p>
+        <div
+          class="rp-track"
+          id="rpTrack"
+          role="slider"
+          tabindex="0"
+          aria-label="Replay position"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        >
+          <div class="rail"></div>
+          <div class="fill" id="rpFill"></div>
+          <div class="knob" id="rpKnob"></div>
+        </div>
+        <div class="rp-ctrls">
+          <button type="button" id="rpPlay">Pause</button>
+          <button type="button" data-sp="slow" aria-pressed="false">
+            Slow
+          </button>
+          <button type="button" data-sp="normal" aria-pressed="true">
+            Normal
+          </button>
+          <button type="button" data-sp="fast" aria-pressed="false">
+            Fast
           </button>
         </div>
-      </div>
-      <p class="rp-empty" id="rpEmpty" hidden>This replay isn't available.</p>
-    </main>
+        <footer class="wk-foot">
+          <img
+            class="wk-mark"
+            src="/brand/nonet-wordmark-ink.svg"
+            alt="Nonet"
+            width="1000"
+            height="184"
+          >
+          <p>
+            Sudoku on a cube. A new one every day, free on Reddit.
+            <span id="wkPlayAt"></span>
+          </p>
+        </footer>
+        <div class="rp-end" id="rpEnd" hidden>
+          <span class="rp-kicker" id="rpEndTime"></span>
+          <div class="rp-big" id="rpEndScore"></div>
+          <p id="rpEndLine"></p>
+          <div class="rp-row">
+            <button type="button" id="rpAgain">Watch again</button
+            ><button type="button" class="wk-cta" id="rpToday">
+              Play today's cube
+            </button>
+          </div>
+          <p class="rp-pitch" id="rpPitch"></p>
+        </div>
+        <p class="rp-empty" id="rpEmpty" hidden>This replay isn't available.</p>
+      </main>
+    </div>
     <script src="replay.js" type="module"></script>
   </body>
 </html>

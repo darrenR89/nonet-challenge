@@ -1,14 +1,17 @@
 // The play of the week post: the week's best run, played back from its move log on the cube.
 // It plays in the feed by itself, about 45 seconds whatever the run's length, and ends on
 // "Play today's cube".
-import {navigateToPost} from '@devvit/web/client'
+import {context, navigateToPost} from '@devvit/web/client'
 import './nonet/fonts.css'
+import './nonet/weekly.css'
 import './nonet/replay.css'
 import type {ReplayRsp} from '../shared/api.ts'
 import {cells, N, setLayout, turnArr} from '../shared/model.js'
 import {decodeLog, type LogEvent} from '../shared/replay.ts'
 import {LEVEL_NAMES, shortDate} from '../shared/scoring.ts'
 import {getReplay} from './api.ts'
+import {digitSVG} from './digits.ts'
+import {playAt} from './weekly.ts'
 
 const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id)
@@ -27,7 +30,15 @@ const FACES = [
   'rotateX(90deg) translateZ(var(--h))',
   'rotateX(-90deg) translateZ(var(--h))',
 ]
-const SHADE = ['', '', 'r', 'l', '', '']
+/** Each face's outward normal before the view turns, with y pointing down the screen as in CSS. */
+const NORMAL: [number, number, number][] = [
+  [0, 0, 1],
+  [0, 0, -1],
+  [1, 0, 0],
+  [-1, 0, 0],
+  [0, -1, 0],
+  [0, 1, 0],
+]
 /** The view that shows each face, with a little of its neighbours. */
 const VIEW: [number, number][] = [
   [-24, -28],
@@ -83,35 +94,94 @@ async function main(): Promise<void> {
     .find(f => f.ev.kind === 'dial')
     ?.vals.filter(v => !v).length
   const stars = new Set(ev.flatMap(e => (e.kind === 'star' ? [e.cell] : [])))
+  // the ★ squares locked before any other square, which win their +50
+  const starWon = new Set<number>()
+  for (const e of ev) {
+    if (e.kind !== 'lock' && e.kind !== 'help-lock') continue
+    if (e.kind !== 'lock' || !stars.has(e.cell)) break
+    starWon.add(e.cell)
+  }
   const turnsTotal = ev.filter(e => e.kind === 'turn').length
 
   $('rpName').textContent = `u/${play.name}`
   $('rpMeta').textContent =
     `Cube #${play.cubeNo} · ${shortDate(play.day)} · ${LEVEL_NAMES[play.level] ?? ''} · ${play.tier} turn${play.tier === 1 ? '' : 's'}`
+  // the spine and footer: where to play
+  const where = playAt(context.subredditName)
+  $('wkWhere').textContent = where.sub
+  $('wkPlayAt').innerHTML = where.line
+  $('rpPitch').innerHTML = where.pitch
 
-  // the cube
+  // the cube, built as the game builds it: 50px stickers on a 60px pitch, a core behind them
   const cube = $('rpCube')
   const st: HTMLElement[] = []
+  const faces: HTMLElement[] = []
   FACES.forEach((t, fi) => {
     const f = document.createElement('div')
-    f.className = `rp-face ${SHADE[fi]}`
+    f.className = 'rp-face'
     f.style.transform = t
     for (let k = 0; k < 9; k++) {
       const s = document.createElement('div')
       s.className = 'rp-st'
+      s.style.left = `${(k % 3) * 60 + 5}px`
+      s.style.top = `${Math.floor(k / 3) * 60 + 5}px`
       f.append(s)
       st[fi * 9 + k] = s
     }
     cube.append(f)
+    faces.push(f)
   })
+  for (const t of FACES) {
+    const c = document.createElement('div')
+    c.className = 'rp-core'
+    c.style.transform = t.replace(
+      'translateZ(var(--h))',
+      'translateZ(calc(var(--h) - 4px))',
+    )
+    cube.append(c)
+  }
   let rx = -24
   let ry = -28
+  let k = 1
+  // light, not colour, separates faces, as in the game: the face pointing most up is the lightest
+  const shade = (): void => {
+    const r = (d: number): number => (d * Math.PI) / 180
+    faces.forEach((f, fi) => {
+      const [x0, y0, z0] = NORMAL[fi] ?? [0, 0, 1]
+      const x = x0 * Math.cos(r(ry)) + z0 * Math.sin(r(ry))
+      const z = -x0 * Math.sin(r(ry)) + z0 * Math.cos(r(ry))
+      const y = y0 * Math.cos(r(rx)) - z * Math.sin(r(rx))
+      f.style.setProperty(
+        '--shade',
+        y < -0.5
+          ? 'var(--cell-top)'
+          : x >= 0
+            ? 'var(--cell-right)'
+            : 'var(--cell-left)',
+      )
+    })
+  }
+  const place = (): void => {
+    cube.style.transform = `scale(${k}) rotateX(${rx}deg) rotateY(${ry}deg)`
+    shade()
+  }
   const look = (fi: number): void => {
     const [x, y] = VIEW[fi] ?? [-24, -28]
     ry += ((((y - ry) % 360) + 540) % 360) - 180
     rx = x
-    cube.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`
+    place()
   }
+  // the cube fills its stage, with a margin: about 290px across at full size, turned
+  const stage = $('rpStage')
+  const fit = (): void => {
+    k = Math.max(
+      0.4,
+      Math.min(1.7, Math.min(stage.clientWidth, stage.clientHeight) / 330),
+    )
+    place()
+  }
+  new ResizeObserver(fit).observe(stage)
+  fit()
   look(0)
   const faceOf = (c: number): number => Math.floor(c / 9)
 
@@ -142,9 +212,13 @@ async function main(): Promise<void> {
       const s = st[i]
       if (!s) continue
       const d = vals[i] ?? 0
-      s.textContent = d ? String(d) : ''
+      if (s.dataset.v !== String(d)) {
+        s.innerHTML = d ? digitSVG(d) : ''
+        s.dataset.v = String(d)
+      }
       s.classList.toggle('given', !!d && !!given[i])
       s.classList.toggle('star', stars.has(i) && !d && f !== undefined)
+      s.classList.toggle('starwon', starWon.has(i) && !!d && !given[i])
       s.classList.remove('sel')
     }
   }
@@ -201,7 +275,10 @@ async function main(): Promise<void> {
           look(faceOf(e.cell))
         } else if (e.kind === 'miss') {
           const s = st[e.cell]
-          if (s) s.textContent = String(e.digit)
+          if (s) {
+            s.innerHTML = digitSVG(e.digit)
+            s.dataset.v = ''
+          }
           replay(s, 'wrong')
           look(faceOf(e.cell))
         }

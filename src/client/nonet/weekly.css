@@ -1,0 +1,67 @@
+/* The weekly posts' frame: the play of the week and the weekly top nine. They sit on the game's own
+   table (paper and print in light, graphite in dark), with a yellow spine down the left. The daily
+   card's spine is ink and on the right, so the three kinds of post read apart in the feed.
+   The spine carries the name, the week and where to play, so a screenshot shared anywhere says
+   what Nonet is and how to find it. */
+:root{
+  --sumi:#121316; --slate:#1c1e23; --tile:#23252b; --edge:#2c2f37; --washi:#eceae3; --lead:#8d919b;
+  --yellow:#f5c12e; --on-yellow:#16130a; --ai:#8fb0ff; --beni:#f08a8a; --gold:#f5c12e; --pencil:#a5a9b2;
+  --body-ink:#0b0c0e; --cell-top:#3b3e47; --cell-right:#30333b; --cell-left:#272a31;
+  --spine-ink:#23252b;
+  --display:"DotGothic16","M PLUS 1 Code",ui-monospace,monospace;
+  --body:"IBM Plex Sans JP",system-ui,sans-serif;
+  --code:"M PLUS 1 Code",ui-monospace,"SFMono-Regular",monospace;
+  --spine:40px;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme:light){:root{
+  --sumi:#f3f2ec; --slate:#e6e4dc; --tile:#e9e7df; --edge:#cfccc2; --washi:#23252b; --lead:#5b5f69;
+  --ai:#3d5fb8; --beni:#b8423f; --gold:#8a6400; --pencil:#4b4f58;
+  --body-ink:#23252b; --cell-top:#f6f5f0; --cell-right:#e4e2da; --cell-left:#d6d3c9;
+  color-scheme:light}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+/* no scrolling in the feed (Reddit's rule for posts): the post fits its 512px height */
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:var(--sumi);color:var(--washi);font:14px/1.5 var(--body)}
+/* paper grain over everything, as in the game */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.4;mix-blend-mode:overlay;
+  background:url(/brand/paper-overlay.webp) 0 0/540px 540px}
+@media (prefers-color-scheme:light){
+  body{background:#e9ece9 url(/brand/paper.jpg) center/cover}
+  body::after{opacity:.25;mix-blend-mode:multiply}
+  /* the game's faint print, off to the right here (the daily card has it on the left) */
+  body::before{content:"";position:fixed;z-index:0;pointer-events:none;right:-18vw;bottom:-8vh;height:104vh;aspect-ratio:1000/1342;
+    background:url(/brand/harunobu-line.jpg) center/contain no-repeat;mix-blend-mode:multiply;opacity:.12}
+}
+
+/* the page: the spine, then the post's own content */
+.wk{position:relative;z-index:1;height:100%;display:flex}
+.wk-spine{flex:none;width:var(--spine);height:100%;background:var(--yellow);color:var(--spine-ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;padding:12px 0 10px;overflow:hidden}
+.wk-logo{width:20px;height:auto;display:block;flex:none}
+.wk-imprint,.wk-where{writing-mode:vertical-rl;font:500 11px/1 var(--code);letter-spacing:.2em;text-transform:uppercase;white-space:nowrap}
+.wk-imprint{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;align-items:center}
+.wk-where{text-transform:none;letter-spacing:.08em;font-weight:700}
+.wk-main{position:relative;flex:1;min-width:0;height:100%}
+
+/* the footer on a wide post: the wordmark, one line on what Nonet is, and where to play */
+.wk-foot{display:flex;align-items:center;gap:12px;border-top:1px solid var(--edge);padding-top:8px}
+.wk-mark{width:96px;height:auto;display:block;flex:none;content:url(/brand/nonet-wordmark.svg)}
+@media (prefers-color-scheme:light){.wk-mark{content:url(/brand/nonet-wordmark-ink.svg)}}
+.wk-foot p{margin:0;font:12px/1.35 var(--code);color:var(--lead)}
+.wk-foot b{color:var(--washi);font-weight:500}
+/* on a phone the spine says where to play, so the footer gives the room to the content */
+@media (max-width:599px){.wk-foot{display:none}}
+
+button{font:500 13px var(--code);border:1px solid var(--edge);background:var(--slate);color:var(--washi);border-radius:7px;min-height:36px;padding:0 12px;cursor:pointer}
+button:hover{border-color:var(--lead)}
+button[aria-pressed="true"]{background:var(--washi);color:var(--sumi);border-color:var(--washi)}
+button:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+/* on paper the buttons are solid ink, as in the game */
+@media (prefers-color-scheme:light){
+  button{background:#23252b;color:#eceae3;border-color:#23252b}
+  button:hover{border-color:#5b5f69}
+  button[aria-pressed="true"]{background:var(--yellow);color:var(--on-yellow);border-color:var(--yellow)}
+}
+.wk-cta{background:var(--yellow)!important;color:var(--on-yellow)!important;border-color:var(--yellow)!important}

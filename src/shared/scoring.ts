@@ -233,6 +233,16 @@ export function weekday(day: string): number {
   return ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1
 }
 
+/**
+ * The last week that has closed by this day: its key and its Monday. A week closes at midnight
+ * Pacific at the end of its Sunday, when its last cube can no longer be played, so on a Monday
+ * this is the week just ended.
+ */
+export function lastClosedWeek(day: string): {week: string; from: string} {
+  const sunday = addDays(day, -weekday(day))
+  return {week: weekKey(sunday), from: addDays(sunday, -6)}
+}
+
 /** True if day is between from and to, both included. */
 export function inRange(day: string, from: string, to: string): boolean {
   return day >= from && day <= to
