@@ -74,6 +74,7 @@ import {resultCommentText} from '../shared/result.ts'
 import {
   addDays,
   dayKey,
+  lastClosedWeek,
   levelOf,
   maxTurns,
   type RunStats,
@@ -1236,8 +1237,9 @@ async function postPlayOfWeek(week: string): Promise<string | undefined> {
   return post.url
 }
 
+// the weekly posts only ever show a week no one can play any more (lastClosedWeek)
 async function routeMenuReplayPost(): Promise<UiResponse> {
-  const url = await postPlayOfWeek(weekKey(today()))
+  const url = await postPlayOfWeek(lastClosedWeek(today()).week)
   return url
     ? {
         showToast: {
@@ -1248,7 +1250,7 @@ async function routeMenuReplayPost(): Promise<UiResponse> {
       }
     : {
         showToast:
-          'No run to show yet this week: none with a replay from a player who allows it.',
+          'No run to show for last week: none with a replay from a player who allows it.',
       }
 }
 
@@ -1553,8 +1555,8 @@ export function crewsText(
 }
 
 /**
- * The week's top nine and its solve of the week, pinned second. `final` is the Monday post for the
- * week just ended; otherwise it's a moderator's post of the week so far.
+ * The week's top nine and its solve of the week, pinned second. `final` is a week that has closed,
+ * which is all the app posts now; a week so far is only kept for older posts.
  */
 async function postWeekResults(
   week: string,
@@ -1608,14 +1610,10 @@ async function postEventResults(e: GameEvent): Promise<void> {
 }
 
 async function routeMenuWeekPost(): Promise<UiResponse> {
-  const day = today()
-  const url = await postWeekResults(
-    weekKey(day),
-    addDays(day, 1 - weekday(day)),
-    false,
-  )
+  const {week, from} = lastClosedWeek(today())
+  const url = await postWeekResults(week, from, true)
   return {
-    showToast: {text: "This week's board is posted.", appearance: 'success'},
+    showToast: {text: "Last week's board is posted.", appearance: 'success'},
     navigateTo: url,
   }
 }

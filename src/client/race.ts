@@ -1,10 +1,13 @@
 // The weekly top nine post: the week's board played back a day at a time. The bars grow with each
 // day's points and players swap places; the player's own bar is yellow, with the gap to ninth.
+import {context} from '@devvit/web/client'
 import './nonet/fonts.css'
+import './nonet/weekly.css'
 import './nonet/race.css'
 import type {RaceRow} from '../shared/api.ts'
 import {addDays, shortDate} from '../shared/scoring.ts'
 import {getRace} from './api.ts'
+import {playAt} from './weekly.ts'
 
 const $ = (id: string): HTMLElement => {
   const el = document.getElementById(id)
@@ -26,6 +29,10 @@ const esc = (s: string): string =>
   )
 
 async function main(): Promise<void> {
+  // the spine and footer say where to play, so a shared screenshot leads back to the game
+  const where = playAt(context.subredditName)
+  $('wkWhere').textContent = where.sub
+  $('wkPlayAt').innerHTML = where.line
   const race = (await getRace())?.race
   const wr = $('wr')
   wr.removeAttribute('aria-busy')
@@ -114,9 +121,8 @@ async function main(): Promise<void> {
               : String(k + 1)
       const len = b.querySelector<HTMLElement>('.wr-len')
       const w = (sumTo(r, d) / max) * 100
-      if (len) len.style.width = `${w}%`
-      // the total sits on the bar once the bar reaches it
-      b.classList.toggle('full', w > 78)
+      // the bars stop short of the totals, so a total never sits half on a bar
+      if (len) len.style.width = `calc((100% - 64px) * ${w / 100})`
       const em = b.querySelector('em')
       if (em) em.textContent = num(sumTo(r, d))
       const mv = b.querySelector('.wr-mv')

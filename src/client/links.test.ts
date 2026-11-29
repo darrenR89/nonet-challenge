@@ -113,14 +113,19 @@ test('the pages load the scripts and styles the build writes, and have no repeat
 // that show inline fit a tall post and switch scrolling off. The game and its open-* copies
 // only show in expanded mode, where scrolling is fine.
 test('the pages shown in the feed are tall posts that never scroll', () => {
-  const inline: Record<string, string> = {
-    default: 'src/client/nonet/feed.css',
-    replay: 'src/client/nonet/replay.css',
-    race: 'src/client/nonet/race.css',
+  // each page's own styles; the weekly posts share their frame (and html and body) in weekly.css
+  const inline: Record<string, string[]> = {
+    default: ['src/client/nonet/feed.css'],
+    replay: ['src/client/nonet/weekly.css', 'src/client/nonet/replay.css'],
+    race: ['src/client/nonet/weekly.css', 'src/client/nonet/race.css'],
   }
-  for (const [name, css] of Object.entries(inline)) {
+  for (const [name, files] of Object.entries(inline)) {
     assert.equal(entries[name]?.height, 'tall', `${name} isn't a tall post`)
-    const src = read(css).replace(/\/\*[\s\S]*?\*\//g, '')
+    const css = files.join(' + ')
+    const src = files
+      .map(f => read(f))
+      .join('\n')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
     assert.match(
       src,
       /html,\s*body\s*\{[^}]*overflow:\s*hidden/,

@@ -1,48 +1,40 @@
-/* The play of the week post: the week's best run played back on the cube. Colours follow the game. */
-:root{
-  --sumi:#121316; --slate:#1c1e23; --tile:#23252b; --edge:#2c2f37; --washi:#eceae3; --lead:#8d919b;
-  --yellow:#f5c12e; --on-yellow:#16130a; --ai:#8fb0ff; --beni:#f08a8a; --body-ink:#0b0c0e; --gold:#f5c12e;
-  --cell-top:#3b3e47; --cell-right:#30333b; --cell-left:#272a31;
-  --display:"DotGothic16","M PLUS 1 Code",ui-monospace,monospace;
-  --body:"IBM Plex Sans JP",system-ui,sans-serif;
-  --code:"M PLUS 1 Code",ui-monospace,"SFMono-Regular",monospace;
-  color-scheme:dark;
-}
-@media (prefers-color-scheme:light){:root{
-  --sumi:#f3f2ec; --slate:#e6e4dc; --tile:#e9e7df; --edge:#cfccc2; --washi:#23252b; --lead:#5b5f69;
-  --ai:#2f55b8; --beni:#b3261e; --body-ink:#2a2c33; --gold:#8a6400;
-  --cell-top:#ffffff; --cell-right:#f1efe8; --cell-left:#e4e1d8;
-  color-scheme:light}}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-/* no scrolling in the feed (Reddit's rule for posts): the post fits its 512px height */
-html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
-body{background:var(--sumi);color:var(--washi);font:14px/1.5 var(--body)}
-.rp{position:relative;height:100%;max-width:480px;margin:0 auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+/* The play of the week post: the week's best run played back on the cube, drawn as the game draws
+   it. The frame, colours and buttons are in weekly.css. A phone stacks it; a wide post puts the
+   cube on the left and the run's numbers and controls beside it. */
+.rp{display:flex;flex-direction:column;gap:8px;padding:12px 14px 12px 12px}
 .rp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .rp-who{display:flex;flex-direction:column;min-width:0}
-.rp-who b{font:500 15px var(--code);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp-who b{font:400 20px/1.2 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rp-who small{color:var(--lead);font:11px var(--code)}
 .rp-kicker{font:500 10px var(--code);letter-spacing:.1em;text-transform:uppercase;color:var(--lead)}
-.rp-clock{font:500 24px var(--code);font-variant-numeric:tabular-nums}
+.rp-clock{font:500 26px var(--code);font-variant-numeric:tabular-nums;line-height:1.1}
 .rp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font:11px var(--code);color:var(--lead);text-align:center}
-.rp-stats b{display:block;font:500 16px var(--code);color:var(--washi);font-variant-numeric:tabular-nums}
+.rp-stats>div{background:color-mix(in srgb,var(--tile) 70%,transparent);border-radius:7px;padding:3px 0 4px}
+.rp-stats b{display:block;font:500 17px/1.2 var(--code);color:var(--washi);font-variant-numeric:tabular-nums}
 .rp-stats .rp-miss b{color:var(--beni)}
-.rp-stage{flex:1;min-height:180px;display:grid;place-items:center;perspective:900px}
-.rp-cube{--h:66px;width:132px;height:132px;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.4,.1,.2,1)}
-.rp-face{position:absolute;inset:0;background:var(--body-ink);border-radius:9px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.rp-st{border-radius:7px;display:grid;place-items:center;font:500 20px var(--code);color:var(--ai);background:var(--cell-top);position:relative}
-.rp-face.r .rp-st{background:var(--cell-right)}
-.rp-face.l .rp-st{background:var(--cell-left)}
-.rp-st.given{color:var(--washi);font-weight:700}
-.rp-st.star::after{content:"";position:absolute;right:4px;top:4px;width:6px;height:6px;border-radius:2px;background:var(--gold)}
-.rp-st.sel{outline:2px solid var(--washi);outline-offset:-2px}
+
+/* the cube, as in the game: a 180px face scaled to fit, square stickers on a lacquer body */
+.rp-stage{flex:1;min-height:150px;position:relative;display:grid;place-items:center;perspective:1000px}
+.rp-cube{--h:90px;width:180px;height:180px;position:relative;transform-style:preserve-3d;transition:transform .9s cubic-bezier(.4,.1,.2,1)}
+.rp-face{position:absolute;inset:0;background:var(--body-ink);border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rp-core{position:absolute;inset:4px;background:var(--body-ink);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rp-st{position:absolute;width:50px;height:50px;border-radius:9px;display:grid;place-items:center;color:var(--ai);background:var(--shade);
+  transform:translateZ(.5px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.rp-st .dg{height:26px;width:auto;display:block;overflow:visible}
+.rp-st .dg .foot{fill:var(--yellow)}
+.rp-st.given{color:var(--washi)}
+.rp-st.sel{box-shadow:inset 0 0 0 2px var(--washi)}
+.rp-st.star{box-shadow:inset 0 0 0 2px var(--pencil)}
+.rp-st.star::before,.rp-st.starwon::before{position:absolute;top:4px;left:5px;font:500 9px/1 var(--code);letter-spacing:.04em;color:var(--pencil)}
+.rp-st.star::before{content:"★FIRST"}
+.rp-st.starwon::before{content:"★+50";color:var(--gold)}
 .rp-st.flash{animation:rpflash .6s ease-out}
 @keyframes rpflash{0%{background:var(--yellow);color:var(--on-yellow)}}
-.rp-st.pop{animation:rppop .35s ease-out}
-@keyframes rppop{0%{transform:scale(.4)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
-.rp-st.wrong{color:var(--beni);animation:rpwrong .9s ease-out}
-@keyframes rpwrong{0%,60%{outline:2px solid var(--beni);outline-offset:-2px}}
+.rp-st.pop{animation:rppop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes rppop{0%{scale:.5}100%{scale:1}}
+.rp-st.wrong{color:#fff;animation:rpwrong 1s ease-out}
+@keyframes rpwrong{0%,60%{background:var(--beni)}}
+
 .rp-cap{margin:0;min-height:21px;text-align:center;color:var(--lead)}
 .rp-cap b{color:var(--washi);font-weight:500}
 .rp-track{position:relative;height:28px;cursor:pointer;touch-action:none}
@@ -50,22 +42,64 @@ body{background:var(--sumi);color:var(--washi);font:14px/1.5 var(--body)}
 .rp-track .rail{right:0;background:var(--edge)}
 .rp-track .fill{background:var(--washi);width:0}
 .rp-track i{position:absolute;top:8px;width:3px;height:12px;border-radius:2px;translate:-50% 0}
-.rp-track i.t{background:var(--ai)} .rp-track i.s{background:var(--gold);height:16px;top:6px} .rp-track i.w{background:var(--beni)} .rp-track i.g{background:var(--washi);opacity:.6}
+.rp-track i.t{background:var(--ai)} .rp-track i.s{background:var(--yellow);height:16px;top:6px} .rp-track i.w{background:var(--beni)} .rp-track i.g{background:var(--washi);opacity:.6}
 .rp-track .knob{position:absolute;top:7px;left:0;width:14px;height:14px;border-radius:50%;background:var(--washi);translate:-50% 0;box-shadow:0 0 0 3px var(--sumi)}
 .rp-track:focus-visible{outline:2px solid var(--ai);outline-offset:2px;border-radius:4px}
+@media (prefers-color-scheme:light){.rp-track .rail{background:#b9b5aa}}
 .rp-ctrls,.rp-row{display:flex;gap:6px}
-button{font:500 13px var(--code);border:1px solid var(--edge);background:var(--tile);color:var(--washi);border-radius:7px;min-height:36px;padding:0 12px;cursor:pointer}
-button[aria-pressed="true"]{background:var(--washi);color:var(--sumi);border-color:var(--washi)}
-button:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
-.rp-ctrls button{flex:1}
-.rp-cta{background:var(--yellow);color:var(--on-yellow);border-color:var(--yellow);flex:1}
-.rp-end{position:absolute;inset:0;background:color-mix(in srgb,var(--sumi) 92%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:20px;text-align:center}
-.rp-end p{margin:0;color:var(--lead)}
-.rp-big{font:400 32px var(--display)}
-.rp-row{width:100%;max-width:300px}
-.rp-row button{flex:1}
+.rp-ctrls button{flex:1;padding:0 6px}
+
+/* the end: the whole post turns solid yellow, spine and all, like a poster for the run. The wordmark,
+   who played which day's cube, the score, Watch again or Play, then what Nonet is and where to play */
+.rp-end{position:absolute;inset:0;z-index:3;background:var(--yellow);color:#16130a;display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 24px 20px;text-align:center}
+.rp-end p{margin:0}
+/* the paper grain and print would dull the yellow: they step away while the end shows */
+body:has(.rp-end:not([hidden]))::after,body:has(.rp-end:not([hidden]))::before{display:none}
+.rp-endmark{width:min(300px,78%);height:auto;display:block;margin:auto 0 6px}
+.rp-endwho{font:500 13px var(--code);letter-spacing:.02em}
+.rp-big{font:400 40px/1.1 var(--display)}
+.rp-endline{font:13px var(--code)}
+.rp-row{display:flex;gap:8px;width:100%;max-width:340px;margin-top:4px}
+.rp-row button{flex:1;min-height:44px}
+.rp-end button{background:transparent;color:#16130a;border:2px solid #16130a}
+.rp-end button:hover{background:rgb(22 19 10 / .08)}
+.rp-end button#rpToday{background:#16130a;color:var(--yellow)}
+.rp-end button:focus-visible{outline-color:#16130a}
+/* what Nonet is, boxed at the foot of the poster */
+.rp-end .rp-pitch{margin-top:auto;width:100%;max-width:440px;font:13px/1.45 var(--code);border:2px solid #16130a;border-radius:8px;padding:10px 14px}
+.rp-pitch b{font-weight:700}
+@media (max-height:440px){.rp-endmark{width:200px}.rp-big{font-size:30px}.rp-end{gap:8px}}
 .rp-empty{margin:auto;color:var(--lead)}
 @media (prefers-reduced-motion:reduce){.rp-cube{transition:none}.rp-st.flash,.rp-st.pop,.rp-st.wrong{animation:none}}
+
+/* wide: the cube on the left, at full height; the player, the clock, the counts and the controls
+   in a column on the right, with the footer under them */
+@media (min-width:600px){
+  .rp{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,310px);column-gap:18px;row-gap:10px;padding:16px 18px 14px 8px;
+    grid-template-rows:auto auto 1fr auto auto auto;
+    grid-template-areas:"stage head" "stage stats" "stage cap" "stage track" "stage ctrls" "stage foot"}
+  .rp-head{grid-area:head}
+  .rp-stats{grid-area:stats}
+  .rp-stage{grid-area:stage;min-height:0}
+  .rp-cap{grid-area:cap;align-self:end;text-align:left}
+  .rp-track{grid-area:track}
+  .rp-ctrls{grid-area:ctrls}
+  .wk-foot{grid-area:foot}
+  .rp-who b{font-size:22px}
+  .rp-clock{font-size:30px}
+}
 /* the post can't scroll: on a post shorter than 512px the cube shrinks and the counts give way */
-@media (max-height:440px){.rp-stage{min-height:0}.rp-cube{scale:.8}}
-@media (max-height:360px){.rp-stats{display:none}.rp-cube{scale:.62}.rp{gap:4px;padding:8px 16px}}
+@media (max-width:599px) and (max-height:440px){.rp-stage{min-height:0}}
+@media (max-height:360px){.rp-stats{display:none}.rp{gap:4px;padding-block:8px}}
+
+/* the move to the end: the cube spins up (no easing on its turn while it does), the glitter
+   goes off over everything, and yellow cells grow from the middle to tile the post */
+.rp-cube.spin{transition:none}
+.rp-cells{position:fixed;inset:0;z-index:4;pointer-events:none}
+.rp-cells i{position:absolute;display:block;border-radius:6px;background:var(--yellow);transform:scale(0)}
+.fd-party{position:fixed;inset:0;z-index:5;width:100%;height:100%;pointer-events:none}
+.rp-end.in>*{animation:rpin .5s cubic-bezier(.2,.8,.2,1) both}
+.rp-end.in>:nth-child(2){animation-delay:.06s}.rp-end.in>:nth-child(3){animation-delay:.12s}.rp-end.in>:nth-child(4){animation-delay:.18s}
+.rp-end.in>:nth-child(5){animation-delay:.24s}.rp-end.in>:nth-child(6){animation-delay:.3s}
+@keyframes rpin{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.rp-end.in>*{animation:none}}

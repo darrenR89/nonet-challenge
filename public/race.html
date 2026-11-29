@@ -18,23 +18,53 @@
     >
   </head>
   <body>
-    <main class="wr" id="wr" aria-busy="true">
-      <header class="wr-head">
-        <span class="wr-kicker" id="wrKicker">Weekly top nine</span>
-        <h1 id="wrTitle">The week's top nine</h1>
-        <small id="wrMeta"></small>
-      </header>
-      <div class="wr-days" id="wrDays"></div>
-      <ol class="wr-race" id="wrRace" aria-live="polite"></ol>
-      <p class="wr-gap" id="wrGap"></p>
-      <div class="wr-trio" id="wrTrio"></div>
-      <div class="wr-ctrls">
-        <button type="button" id="wrPlay">Replay the week</button>
-      </div>
-      <p class="wr-empty" id="wrEmpty" hidden>
-        No one has played this week yet.
-      </p>
-    </main>
+    <div class="wk">
+      <aside class="wk-spine" aria-hidden="true">
+        <img
+          class="wk-logo"
+          src="/brand/nonet-wordmark-vertical.svg"
+          alt=""
+          width="184"
+          height="952"
+        >
+        <span class="wk-imprint">Weekly top nine</span>
+        <span class="wk-where" id="wkWhere"></span>
+      </aside>
+      <main class="wk-main wr" id="wr" aria-busy="true">
+        <div class="wr-board">
+          <header class="wr-head">
+            <span class="wr-kicker" id="wrKicker">Weekly top nine</span>
+            <h1 id="wrTitle">The week's top nine</h1>
+            <small id="wrMeta"></small>
+          </header>
+          <div class="wr-days" id="wrDays"></div>
+          <ol class="wr-race" id="wrRace" aria-live="polite"></ol>
+          <p class="wr-gap" id="wrGap"></p>
+        </div>
+        <div class="wr-side">
+          <div class="wr-trio" id="wrTrio"></div>
+          <div class="wr-ctrls">
+            <button type="button" id="wrPlay">Replay the week</button>
+          </div>
+          <footer class="wk-foot">
+            <img
+              class="wk-mark"
+              src="/brand/nonet-wordmark-ink.svg"
+              alt="Nonet"
+              width="1000"
+              height="184"
+            >
+            <p>
+              Sudoku on a cube. A new one every day, free on Reddit.
+              <span id="wkPlayAt"></span>
+            </p>
+          </footer>
+        </div>
+        <p class="wr-empty" id="wrEmpty" hidden>
+          No one has played this week yet.
+        </p>
+      </main>
+    </div>
     <script src="race.js" type="module"></script>
   </body>
 </html>

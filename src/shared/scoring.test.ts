@@ -6,6 +6,7 @@ import {
   dayKey,
   dayOfYear,
   kanjiNo,
+  lastClosedWeek,
   levelOf,
   maxTurns,
   msUntilNextDay,
@@ -138,4 +139,19 @@ test('a cube is numbered by its day of the year, in digits and kanji', () => {
   assert.equal(kanjiNo(27), '〇二七')
   assert.equal(kanjiNo(310), '三一〇')
   assert.equal(kanjiNo(365), '三六五')
+})
+
+test('the weekly posts show the last week that has closed', () => {
+  // Monday 23 Nov: the week of 16 Nov has just ended
+  assert.deepEqual(lastClosedWeek('2026-11-23'), {
+    week: weekKey('2026-11-22'),
+    from: '2026-11-16',
+  })
+  // a Sunday is still open, so it's the week before
+  assert.deepEqual(lastClosedWeek('2026-11-22'), {
+    week: weekKey('2026-11-15'),
+    from: '2026-11-09',
+  })
+  // midweek too
+  assert.equal(lastClosedWeek('2026-11-19').from, '2026-11-09')
 })
