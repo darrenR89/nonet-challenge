@@ -473,7 +473,9 @@ button.danger{border-color:var(--beni);color:var(--beni)}
 .prow .misses{display:inline-flex;align-items:center;gap:3px}
 .prow .misses[hidden]{display:none}
 /* the helpers row, under the progress bar: Suggest a move, the helpers left, Flatten cube */
-.helpers{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;flex:1 1 100%}
+/* framed like the number pad, so the two helpers and their count read as one group */
+.helpers{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;flex:1 1 100%;
+  border:1px solid var(--edge);border-radius:var(--r);background:var(--slate);padding:6px}
 .helpers #suggest{justify-self:start}.helpers #flatBtn{justify-self:end}
 .hcount{display:grid;justify-items:center;line-height:1.2;font:500 12px var(--code);color:var(--lead)}
 .hcount b{font:600 15px var(--code);color:var(--washi);font-variant-numeric:tabular-nums}
@@ -485,6 +487,9 @@ button.danger{border-color:var(--beni);color:var(--beni)}
 .sugg{width:auto;padding:0 12px;font:500 13px var(--code);letter-spacing:.02em;white-space:nowrap}
 .sugg[hidden]{display:none}
 .sugg:disabled{opacity:.4}
+/* in their frame the two helpers are solid, ink on paper in light and paper on ink in dark, so they stand out */
+.helpers .sugg{background:var(--washi);color:var(--sumi);border-color:var(--washi)}
+.helpers .sugg:hover:not(:disabled){border-color:var(--gold)}
 /* the number pad in a frame, with pencil and lock-in as tabs on its top edge */
 .padbox{border:1px solid var(--edge);border-radius:0 var(--r) var(--r) var(--r);padding:8px;background:var(--slate);position:relative;margin-top:36px}
 .padbox[hidden]{display:none}

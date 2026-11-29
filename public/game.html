@@ -26,7 +26,7 @@
         </div>
         <dl class="cv-stats" id="spStats" hidden></dl>
         <p class="cv-first" id="spFirst" hidden>No one has played yet. Be the first to set the pace.</p>
-        <h1 class="cv-head cv-sr">A sudoku cube, one a day, the same for everyone on Reddit.</h1>
+        <h1 class="cv-head">A sudoku cube, one a day, the same for everyone on Reddit.</h1>
       </div>
       <div class="cv-mid">
         <section class="cv-done" id="spDone" hidden aria-label="How you did today"></section>
@@ -99,9 +99,9 @@
       <span class="timer" id="timer" aria-label="Time">0:00</span>
       <button class="icon" id="pauseBtn" type="button" aria-label="Pause">❚❚</button>
     </div>
-    <div class="helpers" id="helpers">
+    <div class="helpers" id="helpers" role="group" aria-labelledby="hLabel">
       <button class="icon sugg" id="suggest" type="button">Suggest a move</button>
-      <span class="hcount" id="hCount"><span>Need help?</span><b id="hN">3/3</b></span>
+      <span class="hcount" id="hCount"><span id="hLabel">Need help?</span><b id="hN">3/3</b></span>
       <button class="icon sugg" id="flatBtn" type="button">Flatten cube</button>
     </div>
   </div>
