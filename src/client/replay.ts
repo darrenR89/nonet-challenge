@@ -375,31 +375,27 @@ async function main(): Promise<void> {
       showEnd()
       return
     }
-    // the spin: from a slow turn up to a blur, the glow rising with it
+    // the spin: from a slow turn up to a blur, the glow rising with it. It keeps going while
+    // the wipe comes over it, and stops only once the post is all yellow
     cube.classList.add('spin')
     void celebrate(document.body)
     const SPIN = 1700
+    let spinning = true
     let a = 0
-    await new Promise<void>(done => {
-      const t0 = performance.now()
-      let prev = t0
-      const step = (now: number): void => {
-        if (!live()) {
-          done()
-          return
-        }
-        const e = Math.min(1, (now - t0) / SPIN)
-        a += (60 + 1400 * e * e * e) * ((now - prev) / 1000)
-        prev = now
-        cube.style.transform = `scale(${k * (1 + 0.12 * e * e)}) rotateX(${rx}deg) rotateY(${ry + a}deg)`
-        const g = 4 + 50 * e * e
-        stage.style.filter = `drop-shadow(0 0 ${g}px rgba(245,193,46,${0.3 + 0.7 * e})) brightness(${1 + 0.5 * e * e})`
-        if (e < 1) requestAnimationFrame(step)
-        else done()
-      }
+    const t0 = performance.now()
+    let prev = t0
+    const step = (now: number): void => {
+      if (!live() || !spinning) return
+      const e = Math.min(1, (now - t0) / SPIN)
+      a += (60 + 1400 * e * e * e) * ((now - prev) / 1000)
+      prev = now
+      cube.style.transform = `scale(${k * (1 + 0.12 * e * e)}) rotateX(${rx}deg) rotateY(${ry + a}deg)`
+      const g = 4 + 50 * e * e
+      stage.style.filter = `drop-shadow(0 0 ${g}px rgba(245,193,46,${0.3 + 0.7 * e})) brightness(${1 + 0.5 * e * e})`
       requestAnimationFrame(step)
-    })
-    if (!live()) return
+    }
+    requestAnimationFrame(step)
+    if (!(await pause(SPIN - 350))) return
     // the wipe: the post split into big cells, each growing from nothing, the middle first
     const W = innerWidth
     const H = innerHeight
@@ -437,6 +433,7 @@ async function main(): Promise<void> {
       ).finished
     })
     await Promise.all(anims)
+    spinning = false
     if (!live()) return
     calm()
     showEnd()
