@@ -97,7 +97,8 @@
 .cv-max{font:500 13px var(--c-code);letter-spacing:.04em;white-space:nowrap}
 .cv-max span{color:var(--c-lead);text-transform:uppercase;font-size:11px;letter-spacing:.08em;margin-right:6px}
 
-.cv-head{font-weight:700;font-size:clamp(24px,min(7.4vw,calc(var(--H) * .046)),38px);line-height:1.1;letter-spacing:-.015em}
+/* what Nonet is, in one line under the issue box */
+.cv-head{margin:0;max-width:30ch;font:500 15px/1.35 var(--c-body);text-align:center;text-wrap:balance}
 
 /* today's numbers, flush right, a hairline between */
 .cv-stats{margin:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));direction:rtl;border-top:1px solid var(--c-ink);padding-top:10px}

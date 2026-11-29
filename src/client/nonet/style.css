@@ -487,6 +487,9 @@ button.danger{border-color:var(--beni);color:var(--beni)}
 .sugg{width:auto;padding:0 12px;font:500 13px var(--code);letter-spacing:.02em;white-space:nowrap}
 .sugg[hidden]{display:none}
 .sugg:disabled{opacity:.4}
+/* in their frame the two helpers are solid, ink on paper in light and paper on ink in dark, so they stand out */
+.helpers .sugg{background:var(--washi);color:var(--sumi);border-color:var(--washi)}
+.helpers .sugg:hover:not(:disabled){border-color:var(--gold)}
 /* the number pad in a frame, with pencil and lock-in as tabs on its top edge */
 .padbox{border:1px solid var(--edge);border-radius:0 var(--r) var(--r) var(--r);padding:8px;background:var(--slate);position:relative;margin-top:36px}
 .padbox[hidden]{display:none}
