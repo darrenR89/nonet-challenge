@@ -85,6 +85,8 @@ const comments: [string, string][] = []
 /** Who each comment was posted as, in order. */
 const commentAs: (string | undefined)[] = []
 let commentFails = false
+/** How many of the next interactive posts Reddit refuses, as when it is down. */
+let postFails = 0
 /** Private messages the app sent, as [to, subject]. */
 const messages: [string, string][] = []
 /** Posts the app deleted, by id. */
@@ -137,6 +139,10 @@ before(async () => {
     postData?: unknown
     textFallback?: {text?: string}
   }) => {
+    if (postFails > 0) {
+      postFails--
+      throw new Error('Reddit is down')
+    }
     posts.push(o.title)
     customPosts.push({entry: o.entry, postData: o.postData})
     if (o.textFallback?.text) texts.push(o.textFallback.text)
@@ -313,6 +319,7 @@ beforeEach(() => {
   comments.length = 0
   commentAs.length = 0
   commentFails = false
+  postFails = 0
   messages.length = 0
   deleted.length = 0
   postData = undefined
@@ -760,6 +767,34 @@ test('the daily job posts once a day, and the week on Mondays', async () => {
   now = new Date('2026-11-17T08:01:00Z')
   await daily()
   assert.equal(posts.length, 2)
+})
+
+test('a daily post Reddit refused is tried again by the second cron run', async () => {
+  now = new Date('2026-11-14T08:01:00Z') // just after midnight Pacific, Saturday
+  postFails = 1
+  await daily()
+  assert.equal(posts.length, 0)
+  now = new Date('2026-11-14T09:01:00Z')
+  await daily()
+  assert.deepEqual(posts, ["Nonet: today's cube · Sat 14 Nov"])
+  await daily()
+  assert.equal(posts.length, 1, 'posted once')
+})
+
+test("on a Monday, a failed daily post doesn't stop the week's jobs, and each is retried on its own", async () => {
+  now = new Date('2026-11-16T08:01:00Z') // just after midnight Pacific, a Monday
+  postFails = 1
+  await daily()
+  assert.deepEqual(posts, ['Nonet · weekly top nine · week of Mon 9 Nov'])
+  assert.ok(wiki.pages.size > 0, 'the wiki is written')
+  postFails = 1 // Reddit is still down an hour later; the week's jobs don't run again
+  await daily()
+  assert.equal(posts.length, 1)
+  await daily()
+  assert.deepEqual(posts, [
+    'Nonet · weekly top nine · week of Mon 9 Nov',
+    "Nonet: today's cube · Mon 16 Nov",
+  ])
 })
 
 test('the daily post waits for midnight Pacific and is dated that day', async () => {
