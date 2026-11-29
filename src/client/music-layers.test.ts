@@ -28,10 +28,13 @@ test('filling in builds up, and the pulse makes way for the tune', () => {
     'beat',
     'arp',
     'lead',
+    'drums',
   ])
-  // never more than six layers at once
+  // never more than seven layers at once
   for (let p = 0; p <= 1; p += 0.05)
-    assert.ok(layersFor({stage: 2, progress: p}).length <= 6)
+    assert.ok(layersFor({stage: 2, progress: p}).length <= 7)
+  // the drums only come in for the last stretch
+  assert.ok(!layersFor({stage: 2, progress: 0.8}).includes('drums'))
 })
 
 test('a solved cube loops the finale; giving up goes quiet', () => {
@@ -40,6 +43,7 @@ test('a solved cube loops the finale; giving up goes quiet', () => {
     'keys',
     'bass',
     'beat',
+    'drums',
     'finale',
   ])
   assert.deepEqual(layersFor({stage: 3, progress: 1, gaveUp: true}), [])
@@ -48,7 +52,7 @@ test('a solved cube loops the finale; giving up goes quiet', () => {
 
 test('progress out of range never adds stray layers', () => {
   assert.deepEqual(layersFor({stage: 1, progress: -1}), ['pad', 'keys'])
-  assert.equal(layersFor({stage: 2, progress: 5}).length, 6)
+  assert.equal(layersFor({stage: 2, progress: 5}).length, 7)
 })
 
 test('Line up counts from where the run started', () => {

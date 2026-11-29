@@ -112,6 +112,7 @@ function startTune(): void {
     'bass',
     'beat',
     'bells',
+    'drums',
     'pulse',
     'arp',
     'lead',

@@ -2,8 +2,8 @@
 // patterns, swing, which piano, strings and synths play the parts) and every
 // loop is drawn from it, sample by sample. The sound stays in one family: a
 // soft, pedalled piano leads, played a little loosely, over a long, airy synth
-// chord, with plucked koto and shamisen, bells or slow swells, and timpani as
-// the band fills out, all in a five-note scale. So each tune is different but
+// chord, with plucked koto and shamisen, bells or slow swells, timpani as
+// the band fills out, and taiko drums driving the last stretch, all in a five-note scale. So each tune is different but
 // the feel is the same.
 //
 // To keep it from turning to mush as layers pile up, each part has its own
@@ -26,6 +26,7 @@ export const LOOP_BEATS = {
   bells: 16,
   bass: 8,
   beat: 8,
+  drums: 8,
   keys: 8,
   arp: 16,
   lead: 16,
@@ -106,6 +107,10 @@ export type Mood = {
   bassHits: number[]
   /** where the timpani falls in each bar */
   timpani: number[]
+  /** the big taiko's beats within one bar */
+  taiko: number[]
+  /** the small, high drum's beats within one bar; louder on the beat */
+  shime: number[]
   /** the shaker's beats within one bar */
   shaker: number[]
   arp: number[]
@@ -221,6 +226,18 @@ export function moodFor(seed: number): Mood {
     // the bass leaves room for the timpani: few notes, held
     bassHits: pick(r, [[0], [0, 2.5], [0, 3], [0, 2]]),
     timpani: pick(r, [[0], [0, 2], [0, 3.5], [0, 2.5, 3]]),
+    taiko: pick(r, [
+      [0, 2.5],
+      [0, 1.5, 3],
+      [0, 0.75, 2, 3],
+      [0, 2, 3.5],
+    ]),
+    shime: pick(r, [
+      [0.5, 1.5, 2.5, 3.5],
+      [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
+      [1, 1.5, 3, 3.5],
+      [0.5, 1, 1.75, 2.5, 3, 3.75],
+    ]),
     shaker: pick(r, [
       [0.5, 1.5, 2.5, 3.5],
       [0.25, 0.75, 1.25, 1.75, 2.25, 2.75, 3.25, 3.75],
@@ -339,6 +356,25 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
         v += amp * Math.exp(-t / tau) * Math.sin(2 * Math.PI * freq * ratio * t)
       const j = (start + i) % len
       buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.004) * vol
+    }
+  }
+  // a taiko: a deep skin whose pitch drops as it rings, with the thud of the
+  // stick; small makes the high, tight shime instead
+  const taiko = (at: number, vol: number, small = false): void => {
+    const start = Math.round(late(at) * beat * RATE)
+    const [high, low, ring] = small ? [520, 380, 0.07] : [110, 58, 0.45]
+    const r = rng(Math.round(at * 1000) + (small ? 7 : 0))
+    let ph = 0
+    let lp = 0
+    for (let i = 0; i < ring * 5 * RATE; i++) {
+      const t = i / RATE
+      ph += (low + (high - low) * Math.exp(-t * 25)) / RATE
+      lp += 0.3 * (r() * 2 - 1 - lp)
+      const v =
+        Math.sin(2 * Math.PI * ph) * Math.exp(-t / ring) +
+        (small ? 1.2 : 0.6) * lp * Math.exp(-t * 90)
+      const j = (start + i) % len
+      buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.002) * vol
     }
   }
   // a plucked string, by Karplus-Strong: a burst of noise that circles a delay
@@ -504,6 +540,15 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
         m.shaker.forEach((at, i) => {
           shaker(bar + at, at % 1 ? 0.05 : 0.035, 1234 + bar + i)
         })
+      break
+    case 'drums':
+      // taiko for the last stretch: the big drum on the tune's pattern, the
+      // small one ticking over it, and a run into the top of each time round
+      for (const bar of [0, 4]) {
+        for (const k of m.taiko) taiko(bar + k, k ? 0.22 : 0.3)
+        for (const k of m.shime) taiko(bar + k, k % 1 ? 0.04 : 0.07, true)
+      }
+      for (const at of [7, 7.5, 7.75]) taiko(at, 0.12 + 0.1 * (at - 7))
       break
     case 'keys':
       // the piano's chords: a low note, then the chord rolled up from it

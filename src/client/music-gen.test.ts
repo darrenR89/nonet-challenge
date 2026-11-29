@@ -69,6 +69,7 @@ test('tunes differ in more than key: chords, swing, pianos and patterns', () => 
   assert.ok(kinds(m => m.strings) >= 3, 'koto and shamisen')
   assert.ok(kinds(m => m.bells) === 2, 'chimes and swells')
   assert.ok(kinds(m => m.timpani) >= 3, 'timpani patterns')
+  assert.ok(kinds(m => m.taiko) >= 3, 'taiko patterns')
   assert.ok(kinds(m => m.shaker) >= 3, 'shaker patterns')
 })
 
