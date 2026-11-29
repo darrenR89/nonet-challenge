@@ -285,7 +285,24 @@ body {
   }
 }
 
-/* the little cube (minicube.ts): the game's cube, small, turning slowly over the print */
+/* what Nonet is, in one line, with the little cube (minicube.ts) beside it: the game's cube,
+   small, turning slowly, so a glance says what the line does */
+.cv-about {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.cv-about .cv-head {
+  margin: 0;
+  max-width: 32ch;
+  font: 500 12px/1.4 var(--c-code);
+  letter-spacing: 0.01em;
+  text-align: left;
+  text-wrap: balance;
+  color: var(--c-ink);
+}
 .cv-cube {
   --mc-body: #121316;
   --mc-top: #f6f5f0;
@@ -294,23 +311,24 @@ body {
   --mc-gold: #f5c12e;
   --mc-mark: #23252b;
   display: block;
-  width: 96px;
-  height: 96px;
-  align-self: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
 }
-/* tighter cards give it less room, and a played card's score and next steps take its place */
-.fit-1 .cv-cube {
-  width: 76px;
-  height: 76px;
-}
+/* a tight card keeps the line but drops the cube; a played or past day's card has no room */
 .fit-2 .cv-cube {
-  width: 60px;
-  height: 60px;
-}
-.fit-3 .cv-cube,
-.is-done .cv-cube,
-.is-past .cv-cube {
   display: none;
+}
+/* still read out to screen readers when it steps aside */
+.fit-3 .cv-about,
+.is-done .cv-about,
+.is-past .cv-about {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 @media (prefers-color-scheme: dark) {
   .cv-cube {

@@ -60,9 +60,12 @@
             No one has played yet. Be the first to set the pace.
           </p>
           <p class="cv-first" id="missed" hidden></p>
-          <h1 class="cv-head cv-sr">
-            A sudoku cube, one a day, the same for everyone on Reddit.
-          </h1>
+          <div class="cv-about">
+            <canvas class="cv-cube" id="minicube" aria-hidden="true"></canvas>
+            <h1 class="cv-head">
+              A sudoku cube, one a day, the same for everyone on Reddit.
+            </h1>
+          </div>
         </div>
         <div class="cv-mid">
           <section
@@ -96,7 +99,6 @@
               </button>
             </div>
           </section>
-          <canvas class="cv-cube" id="minicube" aria-hidden="true"></canvas>
           <div class="cv-go">
             <p class="cv-sub" id="live" aria-live="polite"></p>
             <button class="cv-play" id="start-btn" type="button">
