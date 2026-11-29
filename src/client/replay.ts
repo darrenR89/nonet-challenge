@@ -10,6 +10,7 @@ import {cells, N, setLayout, turnArr} from '../shared/model.js'
 import {decodeLog, type LogEvent} from '../shared/replay.ts'
 import {LEVEL_NAMES, shortDate} from '../shared/scoring.ts'
 import {getReplay} from './api.ts'
+import {celebrate} from './confetti.ts'
 import {digitSVG} from './digits.ts'
 import {playAt} from './weekly.ts'
 
@@ -343,8 +344,9 @@ async function main(): Promise<void> {
   let last = performance.now()
   const end = $('rpEnd')
   const playBtn = $('rpPlay')
-  // the end, as the game ends a cube: the solved cube flashes yellow, then its squares fly out as
-  // yellow cells that tile the whole post, and the yellow end screen comes in under them
+  // the end, as the game ends a cube: the solved cube spins faster and faster as it glows, the
+  // glitter goes off, then yellow cells grow out from the middle to cover the whole post (the
+  // game's own start-to-cube wipe) and the yellow end screen is there under them
   let finishing = 0
   const showEnd = (): void => {
     end.hidden = false
@@ -352,84 +354,92 @@ async function main(): Promise<void> {
     void end.offsetWidth
     end.classList.add('in')
   }
+  const calm = (): void => {
+    cube.classList.remove('spin')
+    stage.style.filter = ''
+    place()
+  }
   const hideEnd = (): void => {
     finishing++
     end.hidden = true
-    cube.classList.remove('done')
+    calm()
     for (const l of document.querySelectorAll('.rp-cells')) l.remove()
   }
   const finish = async (): Promise<void> => {
     const run = ++finishing
+    const live = (): boolean => run === finishing
     const pause = (ms: number): Promise<boolean> =>
-      new Promise(r => setTimeout(() => r(run === finishing), ms))
-    if (!(await pause(500))) return
-    cube.classList.add('done')
-    if (!(await pause(700))) return
+      new Promise(r => setTimeout(() => r(live()), ms))
+    if (!(await pause(600))) return
+    if (reduce) {
+      showEnd()
+      return
+    }
+    // the spin: from a slow turn up to a blur, the glow rising with it
+    cube.classList.add('spin')
+    void celebrate(document.body)
+    const SPIN = 1700
+    let a = 0
+    await new Promise<void>(done => {
+      const t0 = performance.now()
+      let prev = t0
+      const step = (now: number): void => {
+        if (!live()) {
+          done()
+          return
+        }
+        const e = Math.min(1, (now - t0) / SPIN)
+        a += (60 + 1400 * e * e * e) * ((now - prev) / 1000)
+        prev = now
+        cube.style.transform = `scale(${k * (1 + 0.12 * e * e)}) rotateX(${rx}deg) rotateY(${ry + a}deg)`
+        const g = 4 + 50 * e * e
+        stage.style.filter = `drop-shadow(0 0 ${g}px rgba(245,193,46,${0.3 + 0.7 * e})) brightness(${1 + 0.5 * e * e})`
+        if (e < 1) requestAnimationFrame(step)
+        else done()
+      }
+      requestAnimationFrame(step)
+    })
+    if (!live()) return
+    // the wipe: the post split into big cells, each growing from nothing, the middle first
     const W = innerWidth
     const H = innerHeight
     const cols = H > W ? 6 : 9
     const rows = H > W ? 9 : 6
-    const slots = Array.from({length: cols * rows}, (_, n) => ({
-      x: (n % cols) * (W / cols),
-      y: Math.floor(n / cols) * (H / rows),
-      w: W / cols,
-      h: H / rows,
-    }))
-    const from = st.map(el => el.getBoundingClientRect())
-    // pair squares with screen cells left to right, so the paths cross as little as they can
-    const byX = <T extends {x: number; y: number}>(a: T[]): number[] =>
-      a
-        .map((r, i) => ({r, i}))
-        .sort((p, q) => p.r.x - q.r.x || p.r.y - q.r.y)
-        .map(o => o.i)
-    const fo = byX(from)
-    const so = byX(slots)
     const layer = document.createElement('div')
     layer.className = 'rp-cells'
     document.body.append(layer)
     const cx = W / 2
     const cy = H / 2
-    const anims = fo.map((fi, k) => {
-      const a = from[fi]
-      const b = slots[so[k] ?? 0]
-      if (!a || !b) return Promise.resolve()
+    const far = Math.hypot(cx, cy)
+    const anims = Array.from({length: cols * rows}, (_, n) => {
+      const x = (n % cols) * (W / cols)
+      const y = Math.floor(n / cols) * (H / rows)
       const c = document.createElement('i')
+      Object.assign(c.style, {
+        left: `${x}px`,
+        top: `${y}px`,
+        width: `${W / cols}px`,
+        height: `${H / rows}px`,
+      })
       layer.append(c)
-      const d =
-        Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy) / Math.hypot(cx, cy)
+      const d = Math.hypot(x + W / cols / 2 - cx, y + H / rows / 2 - cy) / far
       return c.animate(
         [
-          {
-            left: `${a.left}px`,
-            top: `${a.top}px`,
-            width: `${a.width}px`,
-            height: `${a.height}px`,
-            opacity: 0.6,
-          },
-          {
-            left: `${b.x - 1}px`,
-            top: `${b.y - 1}px`,
-            width: `${b.w + 2}px`,
-            height: `${b.h + 2}px`,
-            opacity: 1,
-          },
+          {transform: 'scale(0)', borderRadius: '40%'},
+          {transform: 'scale(1.03)', borderRadius: '6px'},
         ],
         {
-          duration: 650,
-          delay: d * 260,
-          easing: 'cubic-bezier(.45,0,.2,1)',
+          duration: 360,
+          delay: d * 220,
+          easing: 'cubic-bezier(.3,.7,.2,1)',
           fill: 'forwards',
         },
       ).finished
     })
     await Promise.all(anims)
-    if (run !== finishing) return
-    cube.classList.remove('done')
+    if (!live()) return
+    calm()
     showEnd()
-    await layer.animate([{opacity: 1}, {opacity: 0}], {
-      duration: 350,
-      fill: 'forwards',
-    }).finished
     layer.remove()
   }
   const setPlaying = (p: boolean): void => {
