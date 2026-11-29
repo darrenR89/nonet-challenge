@@ -330,12 +330,4 @@ body {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-@media (prefers-color-scheme: dark) {
-  .cv-cube {
-    --mc-body: #0b0c0e;
-    --mc-top: #3b3e47;
-    --mc-right: #30333b;
-    --mc-left: #272a31;
-    --mc-mark: #eceae3;
-  }
-}
+/* the cube stays white in dark mode too, so it stands out on the black card */
