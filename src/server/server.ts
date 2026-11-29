@@ -682,14 +682,27 @@ function journeyIdOf(reqMsg: IncomingMessage): string | undefined {
   return typeof h === 'string' && h ? h : undefined
 }
 
+/** How long after midnight Pacific a run of the day before can still be sent. */
+const LATE_GRACE_MS = 60 * 60 * 1000
+
+/**
+ * The day a run counts for: today, or yesterday when it is sent within an hour of midnight, so a
+ * run started at 11:55 PM still counts for the cube it was played on.
+ */
+function scoreDay(sent: string): string {
+  const day = today()
+  if (sent === day) return day
+  const graceDay = dayKey(new Date(clock.now().getTime() - LATE_GRACE_MS))
+  if (sent === addDays(day, -1) && sent === graceDay) return sent
+  throw new HttpError(409, "That was yesterday's cube. Today's is ready.")
+}
+
 async function routeScore(
   req: ScoreReq,
   journeyId: string | undefined,
 ): Promise<ScoreRsp> {
   const uid = await needUser()
-  const day = today()
-  if (req.day !== day)
-    throw new HttpError(409, "That was yesterday's cube. Today's is ready.")
+  const day = scoreDay(req.day)
   if (onDemoDaily() || (await asNewSince(uid)))
     return scoreDemoRun(req, uid, day)
   let rec = await getDayRecord(day, uid)
