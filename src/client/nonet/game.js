@@ -442,7 +442,7 @@ function finishStage2(){
     const run=walkRun;
     setTimeout(()=>{if(run!==walkRun||!isPrac()||stage!==3||splashUp)return;
       ask('Practice complete',`<div class="walkEnd"><p class="lead">You cleared the conflicts and filled the cube${wrong?`, with ${wrong} wrong lock${wrong===1?'':'s'}`:', with no wrong locks'}.</p><p>Today's cube works the same way, with fewer clues. Pick how many turns scramble it, or none and just fill it in.</p></div>`,
-        [['Another practice cube',again],["Back to today's cube",back,'primary']],'Practice cube')},1200);
+        [['Practice again',again,'half'],["Today's cube",back,'primary half']],'Practice cube')},1200);
     return}
   runScore=score();lastScore=null;
   if(!daily||tkUsed)journey.end(true,true,daily?0:runScore.total);

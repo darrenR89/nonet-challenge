@@ -259,6 +259,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .modal .body .rules{margin:0;padding:0;border:0;background:none}
 .modal .body .rules h2{display:none}
 .modal .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+/* two choices side by side, splitting the width */
+.modal .acts button.half{flex:1 1 0;min-width:0;padding:0 10px}
 .modal pre.copy{white-space:pre-wrap;font-family:var(--code);font-size:13px;background:var(--sumi);padding:10px;border-radius:var(--r);margin:0}
 button.primary{background:var(--yellow);color:var(--sumi);border-color:var(--yellow)}
 button.danger{border-color:var(--beni);color:var(--beni)}

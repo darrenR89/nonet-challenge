@@ -343,6 +343,95 @@ async function main(): Promise<void> {
   let last = performance.now()
   const end = $('rpEnd')
   const playBtn = $('rpPlay')
+  // the end, as the game ends a cube: the solved cube flashes yellow, then its squares fly out as
+  // yellow cells that tile the whole post, and the yellow end screen comes in under them
+  let finishing = 0
+  const showEnd = (): void => {
+    end.hidden = false
+    end.classList.remove('in')
+    void end.offsetWidth
+    end.classList.add('in')
+  }
+  const hideEnd = (): void => {
+    finishing++
+    end.hidden = true
+    cube.classList.remove('done')
+    for (const l of document.querySelectorAll('.rp-cells')) l.remove()
+  }
+  const finish = async (): Promise<void> => {
+    const run = ++finishing
+    const pause = (ms: number): Promise<boolean> =>
+      new Promise(r => setTimeout(() => r(run === finishing), ms))
+    if (!(await pause(500))) return
+    cube.classList.add('done')
+    if (!(await pause(700))) return
+    const W = innerWidth
+    const H = innerHeight
+    const cols = H > W ? 6 : 9
+    const rows = H > W ? 9 : 6
+    const slots = Array.from({length: cols * rows}, (_, n) => ({
+      x: (n % cols) * (W / cols),
+      y: Math.floor(n / cols) * (H / rows),
+      w: W / cols,
+      h: H / rows,
+    }))
+    const from = st.map(el => el.getBoundingClientRect())
+    // pair squares with screen cells left to right, so the paths cross as little as they can
+    const byX = <T extends {x: number; y: number}>(a: T[]): number[] =>
+      a
+        .map((r, i) => ({r, i}))
+        .sort((p, q) => p.r.x - q.r.x || p.r.y - q.r.y)
+        .map(o => o.i)
+    const fo = byX(from)
+    const so = byX(slots)
+    const layer = document.createElement('div')
+    layer.className = 'rp-cells'
+    document.body.append(layer)
+    const cx = W / 2
+    const cy = H / 2
+    const anims = fo.map((fi, k) => {
+      const a = from[fi]
+      const b = slots[so[k] ?? 0]
+      if (!a || !b) return Promise.resolve()
+      const c = document.createElement('i')
+      layer.append(c)
+      const d =
+        Math.hypot(b.x + b.w / 2 - cx, b.y + b.h / 2 - cy) / Math.hypot(cx, cy)
+      return c.animate(
+        [
+          {
+            left: `${a.left}px`,
+            top: `${a.top}px`,
+            width: `${a.width}px`,
+            height: `${a.height}px`,
+            opacity: 0.6,
+          },
+          {
+            left: `${b.x - 1}px`,
+            top: `${b.y - 1}px`,
+            width: `${b.w + 2}px`,
+            height: `${b.h + 2}px`,
+            opacity: 1,
+          },
+        ],
+        {
+          duration: 650,
+          delay: d * 260,
+          easing: 'cubic-bezier(.45,0,.2,1)',
+          fill: 'forwards',
+        },
+      ).finished
+    })
+    await Promise.all(anims)
+    if (run !== finishing) return
+    cube.classList.remove('done')
+    showEnd()
+    await layer.animate([{opacity: 1}, {opacity: 0}], {
+      duration: 350,
+      fill: 'forwards',
+    }).finished
+    layer.remove()
+  }
   const setPlaying = (p: boolean): void => {
     playing = p
     playBtn.textContent = p ? 'Pause' : 'Play'
@@ -356,7 +445,7 @@ async function main(): Promise<void> {
       if (t >= END) {
         t = END
         setPlaying(false)
-        end.hidden = false
+        void finish()
       }
     }
     render(t, playing)
@@ -373,14 +462,14 @@ async function main(): Promise<void> {
       t = 0
       shown = -2
     }
-    end.hidden = true
+    hideEnd()
     setPlaying(!playing)
   }
   $('rpAgain').onclick = () => {
     t = 0
     shown = -2
     look(0)
-    end.hidden = true
+    hideEnd()
     setPlaying(true)
   }
   for (const b of document.querySelectorAll<HTMLElement>('[data-sp]'))
@@ -392,7 +481,8 @@ async function main(): Promise<void> {
   const seekTo = (to: number): void => {
     t = Math.max(0, Math.min(END, to))
     shown = -2
-    end.hidden = t < END
+    hideEnd()
+    if (t >= END) showEnd()
     render(t, false)
   }
   const seek = (e: PointerEvent): void => {

@@ -51,11 +51,11 @@
 
 /* the end: the whole post turns solid yellow, spine and all, like a poster for the run. The wordmark,
    who played which day's cube, the score, Watch again or Play, then what Nonet is and where to play */
-.rp-end{position:absolute;inset:0;z-index:3;background:var(--yellow);color:#16130a;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;padding:20px 24px;text-align:center}
+.rp-end{position:absolute;inset:0;z-index:3;background:var(--yellow);color:#16130a;display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 24px 20px;text-align:center}
 .rp-end p{margin:0}
 /* the paper grain and print would dull the yellow: they step away while the end shows */
 body:has(.rp-end:not([hidden]))::after,body:has(.rp-end:not([hidden]))::before{display:none}
-.rp-endmark{width:min(300px,78%);height:auto;display:block;margin-bottom:6px}
+.rp-endmark{width:min(300px,78%);height:auto;display:block;margin:auto 0 6px}
 .rp-endwho{font:500 13px var(--code);letter-spacing:.02em}
 .rp-big{font:400 40px/1.1 var(--display)}
 .rp-endline{font:13px var(--code)}
@@ -65,7 +65,8 @@ body:has(.rp-end:not([hidden]))::after,body:has(.rp-end:not([hidden]))::before{d
 .rp-end button:hover{background:rgb(22 19 10 / .08)}
 .rp-end button#rpToday{background:#16130a;color:var(--yellow)}
 .rp-end button:focus-visible{outline-color:#16130a}
-.rp-end .rp-pitch{max-width:340px;font:13px/1.45 var(--code);border-top:1.5px solid #16130a;padding-top:10px;margin-top:4px}
+/* what Nonet is, boxed at the foot of the poster */
+.rp-end .rp-pitch{margin-top:auto;width:100%;max-width:440px;font:13px/1.45 var(--code);border:2px solid #16130a;border-radius:8px;padding:10px 14px}
 .rp-pitch b{font-weight:700}
 @media (max-height:440px){.rp-endmark{width:200px}.rp-big{font-size:30px}.rp-end{gap:8px}}
 .rp-empty{margin:auto;color:var(--lead)}
@@ -90,3 +91,13 @@ body:has(.rp-end:not([hidden]))::after,body:has(.rp-end:not([hidden]))::before{d
 /* the post can't scroll: on a post shorter than 512px the cube shrinks and the counts give way */
 @media (max-width:599px) and (max-height:440px){.rp-stage{min-height:0}}
 @media (max-height:360px){.rp-stats{display:none}.rp{gap:4px;padding-block:8px}}
+
+/* the move to the end: the cube's squares flash, then fly out as yellow cells that tile the post */
+.rp-cells{position:fixed;inset:0;z-index:4;pointer-events:none}
+.rp-cells i{position:absolute;display:block;border-radius:6px;background:var(--yellow)}
+.rp-cube.done .rp-face,.rp-cube.done .rp-core{background:var(--yellow);transition:background .15s}
+.rp-end.in>*{animation:rpin .5s cubic-bezier(.2,.8,.2,1) both}
+.rp-end.in>:nth-child(2){animation-delay:.06s}.rp-end.in>:nth-child(3){animation-delay:.12s}.rp-end.in>:nth-child(4){animation-delay:.18s}
+.rp-end.in>:nth-child(5){animation-delay:.24s}.rp-end.in>:nth-child(6){animation-delay:.3s}
+@keyframes rpin{from{opacity:0;transform:translateY(10px)}}
+@media (prefers-reduced-motion:reduce){.rp-end.in>*{animation:none}}
