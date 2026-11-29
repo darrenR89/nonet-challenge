@@ -358,21 +358,22 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
       buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.004) * vol
     }
   }
-  // a taiko: a deep skin whose pitch drops as it rings, with the thud of the
-  // stick; small makes the high, tight shime instead
+  // a taiko: a deep skin whose pitch drops as it rings, with the crack of the
+  // stick; small makes the high, tight shime instead. The skin is driven a
+  // little hard, which adds overtones so it still punches on phone speakers
   const taiko = (at: number, vol: number, small = false): void => {
     const start = Math.round(late(at) * beat * RATE)
-    const [high, low, ring] = small ? [520, 380, 0.07] : [110, 58, 0.45]
+    const [high, low, ring] = small ? [560, 400, 0.07] : [170, 68, 0.4]
     const r = rng(Math.round(at * 1000) + (small ? 7 : 0))
     let ph = 0
     let lp = 0
     for (let i = 0; i < ring * 5 * RATE; i++) {
       const t = i / RATE
       ph += (low + (high - low) * Math.exp(-t * 25)) / RATE
-      lp += 0.3 * (r() * 2 - 1 - lp)
+      lp += 0.6 * (r() * 2 - 1 - lp)
       const v =
-        Math.sin(2 * Math.PI * ph) * Math.exp(-t / ring) +
-        (small ? 1.2 : 0.6) * lp * Math.exp(-t * 90)
+        Math.tanh(2 * Math.sin(2 * Math.PI * ph)) * Math.exp(-t / ring) +
+        (small ? 1.4 : 1) * lp * Math.exp(-t * 70)
       const j = (start + i) % len
       buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.002) * vol
     }
@@ -545,10 +546,10 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
       // taiko for the last stretch: the big drum on the tune's pattern, the
       // small one ticking over it, and a run into the top of each time round
       for (const bar of [0, 4]) {
-        for (const k of m.taiko) taiko(bar + k, k ? 0.22 : 0.3)
-        for (const k of m.shime) taiko(bar + k, k % 1 ? 0.04 : 0.07, true)
+        for (const k of m.taiko) taiko(bar + k, k ? 0.3 : 0.4)
+        for (const k of m.shime) taiko(bar + k, k % 1 ? 0.06 : 0.1, true)
       }
-      for (const at of [7, 7.5, 7.75]) taiko(at, 0.12 + 0.1 * (at - 7))
+      for (const at of [7, 7.5, 7.75]) taiko(at, 0.18 + 0.16 * (at - 7))
       break
     case 'keys':
       // the piano's chords: a low note, then the chord rolled up from it
@@ -586,10 +587,10 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
         note(at, 4, hz(chord(at) + 14), 0.03, 'sine', {attack: 0.2})
       // a timpani roll that swells into the top of each time round
       for (let at = 28; at < 32; at += 0.25)
-        timpani(at, hz(chord(0) - 5) / 2, 0.02 + 0.03 * (at - 28))
+        timpani(at, hz(chord(0) - 5) / 2, 0.01 + 0.015 * (at - 28))
       break
   }
   // headroom, so every layer at once stays below clipping
-  for (let i = 0; i < len; i++) buf[i] = (buf[i] ?? 0) * 0.7
+  for (let i = 0; i < len; i++) buf[i] = (buf[i] ?? 0) * 0.6
   return buf
 }

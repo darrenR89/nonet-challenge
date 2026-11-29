@@ -18,7 +18,7 @@ import {fromStart, layersFor, type MusicState} from './music-layers.ts'
 const STORE = 'nonet-sound'
 const LAST_MOOD = 'nonet-last-mood'
 // the mix: music sits well under the sound effects
-const MUSIC_LEVEL = 0.45
+const MUSIC_LEVEL = 0.52
 // how much of the music is heard in the room, against the dry sound
 const ROOM_LEVEL = 0.35
 const SFX_LEVEL = 2.6

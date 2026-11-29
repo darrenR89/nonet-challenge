@@ -10,6 +10,7 @@ import {
   RATE,
   renderLoop,
 } from './music-gen.ts'
+import {layersFor} from './music-layers.ts'
 
 const names = Object.keys(LOOP_BEATS) as LoopName[]
 
@@ -36,20 +37,30 @@ test('every loop is exactly its beats long, so the layers stay in time', () => {
   }
 })
 
-test('all the layers together stay below clipping', () => {
+test('every mix the game plays stays below clipping', () => {
+  // each set of layers that can play at once, from the start to the finale
+  const mixes = new Set(
+    [
+      ...[0, 0.5, 1].map(p => ({stage: 1, progress: p})),
+      ...[0, 0.3, 0.6, 0.8, 0.9].map(p => ({stage: 2, progress: p})),
+      {stage: 3, progress: 1},
+    ].map(s => layersFor(s).join()),
+  )
   for (let seed = 0; seed < 40; seed++) {
     const m = moodFor(seed)
-    // the longest loops are 16 beats: tile the shorter ones under them
-    const len = renderLoop('lead', m).length
-    const sum = new Float32Array(len)
-    for (const name of names) {
-      if (name === 'finale') continue
-      const loop = renderLoop(name, m)
-      for (let i = 0; i < len; i++)
-        sum[i] = (sum[i] ?? 0) + (loop[i % loop.length] ?? 0)
+    const loops = new Map(names.map(n => [n, renderLoop(n, m)]))
+    // the longest loop is 32 beats: tile the shorter ones under it
+    const len = loops.get('finale')?.length ?? 0
+    for (const mix of mixes) {
+      const sum = new Float32Array(len)
+      for (const name of mix.split(',') as LoopName[]) {
+        const loop = loops.get(name) ?? new Float32Array(1)
+        for (let i = 0; i < len; i++)
+          sum[i] = (sum[i] ?? 0) + (loop[i % loop.length] ?? 0)
+      }
+      const peak = sum.reduce((p, v) => Math.max(p, Math.abs(v)), 0)
+      assert.ok(peak < 1, `peak ${peak} for ${m.name} playing ${mix}`)
     }
-    const peak = sum.reduce((p, v) => Math.max(p, Math.abs(v)), 0)
-    assert.ok(peak < 1, `peak ${peak} for ${m.name}`)
   }
 })
 
