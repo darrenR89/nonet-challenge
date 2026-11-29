@@ -13,6 +13,7 @@ import {
 } from '../shared/scoring.ts'
 import {getCard} from './api.ts'
 import {celebrate, PARTY} from './confetti.ts'
+import {startGlint} from './glint.ts'
 import {foldIntro} from './nonet/splash.js'
 
 // The feed card: the cover, with today's number, difficulty, the most a run can score,
@@ -163,7 +164,11 @@ void document.fonts?.ready.then(refit)
 
 // asked for straight away: the intro needs to know if today is already played
 const cardP = getCard()
-void intro().then(refit)
+void intro().then(() => {
+  refit()
+  // once the cover is in, a glint crosses it now and then
+  startGlint()
+})
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')
 const WDAYS = 'Sun Mon Tue Wed Thu Fri Sat'.split(' ')
 

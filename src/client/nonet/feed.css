@@ -231,3 +231,69 @@ body {
 .fd-now *::before {
   transition: none !important;
 }
+
+/* the glint (glint.ts): now and then a band of the game's cells ripples across the paper, drawn
+   on a canvas under everything on the card, and the streak sticker shudders and catches the
+   light as it passes */
+.cv-glint {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.cv-streak {
+  overflow: hidden;
+}
+.cv-streak::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 70%
+  );
+  translate: -110% 0;
+}
+.cv-streak.glint {
+  animation: cv-shudder 0.6s ease-out;
+}
+.cv-streak.glint::after {
+  animation: cv-sheen 0.8s 0.1s ease-out;
+}
+@keyframes cv-shudder {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  20% {
+    transform: rotate(-9deg) scale(1.04);
+  }
+  40% {
+    transform: rotate(-3.5deg) scale(1.03);
+  }
+  60% {
+    transform: rotate(-7.5deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes cv-sheen {
+  to {
+    translate: 110% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-glint {
+    display: none;
+  }
+  .cv-streak.glint,
+  .cv-streak.glint::after {
+    animation: none;
+  }
+}

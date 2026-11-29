@@ -13,7 +13,7 @@
 .wr-days button.done{color:var(--washi)}
 .wr-days button[aria-pressed="true"]{background:var(--washi);color:var(--sumi)}
 @media (prefers-color-scheme:light){
-  .wr-days button{background:color-mix(in srgb,#fff 55%,transparent);color:var(--lead);border:1px solid #cfccc2}
+  .wr-days button{background:color-mix(in srgb,#fff 75%,transparent);color:var(--lead);border:1px solid #c4c1b6}
   .wr-days button.done{color:var(--washi)}
   .wr-days button[aria-pressed="true"]{background:#23252b;color:#eceae3;border-color:#23252b}
 }
@@ -36,7 +36,7 @@
 .wr-gap{margin:0;font:12px var(--code);color:var(--lead);text-align:center;min-height:18px}
 .wr-gap b{color:var(--washi);font-weight:500}
 .wr-trio{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px}
-.wr-trio div{background:color-mix(in srgb,var(--tile) 80%,transparent);border-radius:8px;padding:6px 8px;font:11px/1.35 var(--code);color:var(--lead);min-width:0}
+.wr-trio div{background:var(--card);box-shadow:inset 0 0 0 1px var(--card-edge);border-radius:8px;padding:6px 8px;font:11px/1.35 var(--code);color:var(--lead);min-width:0}
 .wr-trio b{display:block;color:var(--washi);font-weight:500;font-size:12px;overflow-wrap:anywhere}
 .wr-ctrls{display:flex}
 .wr-ctrls button{flex:1}
