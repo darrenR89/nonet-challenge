@@ -473,7 +473,9 @@ button.danger{border-color:var(--beni);color:var(--beni)}
 .prow .misses{display:inline-flex;align-items:center;gap:3px}
 .prow .misses[hidden]{display:none}
 /* the helpers row, under the progress bar: Suggest a move, the helpers left, Flatten cube */
-.helpers{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;flex:1 1 100%}
+/* framed like the number pad, so the two helpers and their count read as one group */
+.helpers{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;flex:1 1 100%;
+  border:1px solid var(--edge);border-radius:var(--r);background:var(--slate);padding:6px}
 .helpers #suggest{justify-self:start}.helpers #flatBtn{justify-self:end}
 .hcount{display:grid;justify-items:center;line-height:1.2;font:500 12px var(--code);color:var(--lead)}
 .hcount b{font:600 15px var(--code);color:var(--washi);font-variant-numeric:tabular-nums}
