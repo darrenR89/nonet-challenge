@@ -1,6 +1,6 @@
 // The weekly top nine post: the week's board played back a day at a time. The bars grow with each
 // day's points and players swap places; the player's own bar is yellow, with the gap to ninth.
-import {context} from '@devvit/web/client'
+import {context, navigateToPost} from '@devvit/web/client'
 import './nonet/fonts.css'
 import './nonet/weekly.css'
 import './nonet/race.css'
@@ -33,12 +33,12 @@ async function main(): Promise<void> {
   const where = playAt(context.subredditName)
   $('wkWhere').textContent = where.sub
   $('wkPlayAt').innerHTML = where.line
-  const race = (await getRace())?.race
+  const rsp = await getRace()
+  const race = rsp?.race
   const wr = $('wr')
   wr.removeAttribute('aria-busy')
   if (!race?.rows.length) {
-    for (const el of wr.children) (el as HTMLElement).hidden = true
-    $('wrEmpty').hidden = false
+    emptyBoard(race?.from, race?.final === true, rsp?.todayPost ?? '')
     return
   }
   $('wrTitle').textContent = race.final
@@ -192,6 +192,45 @@ async function main(): Promise<void> {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches)
     show(lastDay, null)
   else play()
+}
+
+/**
+ * A week nobody has played yet: nine open places on the board, and a nudge to go and take the
+ * first one. On a finished week that went unplayed, it points at the week that's running now.
+ */
+function emptyBoard(
+  from: string | undefined,
+  final: boolean,
+  todayPost: string,
+): void {
+  $('wr').classList.add('open')
+  $('wrKicker').textContent = from
+    ? `Week of ${shortDate(from)}`
+    : 'Weekly top nine'
+  $('wrTitle').textContent = final
+    ? 'Nine places, never taken.'
+    : 'Nine places. All open.'
+  $('wrMeta').textContent = final
+    ? 'Nobody made the board this week.'
+    : 'No one is on the board yet.'
+  $('wrDays').hidden = true
+  $('wrTrio').hidden = true
+  const list = $('wrRace')
+  list.style.height = 'calc(9 * var(--row))'
+  list.innerHTML = Array.from(
+    {length: 9},
+    (_, k) =>
+      `<li class="wr-bar wr-ghost" style="transform:translateY(calc(${k} * var(--row)))"><span class="wr-rk">${k + 1}</span><div class="wr-lane">${k === 0 ? '<div class="wr-lbl"><span>Your name here</span><em>?</em></div>' : ''}</div></li>`,
+  ).join('')
+  $('wrGap').innerHTML = final
+    ? 'A new week starts every Monday. <b>Today’s cube is up now.</b>'
+    : 'Solve today’s cube and <b>you set the pace</b> for everyone after you.'
+  const play = $('wrPlay')
+  play.textContent = 'Play today’s cube'
+  play.classList.add('wk-cta')
+  if (todayPost)
+    play.onclick = () => navigateToPost(todayPost as `t3_${string}`)
+  else play.hidden = true
 }
 
 void main()

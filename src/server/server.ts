@@ -1180,10 +1180,12 @@ async function routeRace(): Promise<RaceRsp> {
   const d = context.postData as
     | {race?: unknown; from?: unknown; final?: unknown}
     | undefined
+  const todayPost = (await redis.hGet(DAILY_POSTS, today())) ?? ''
   if (typeof d?.race !== 'string' || typeof d.from !== 'string')
-    return {race: undefined}
+    return {race: undefined, todayPost}
   return {
     race: await weekRace(d.race, d.from, d.final === true, context.userId),
+    todayPost,
   }
 }
 

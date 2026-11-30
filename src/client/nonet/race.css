@@ -40,7 +40,17 @@
 .wr-trio b{display:block;color:var(--washi);font-weight:500;font-size:12px;overflow-wrap:anywhere}
 .wr-ctrls{display:flex}
 .wr-ctrls button{flex:1}
-.wr-empty{margin:auto;color:var(--lead)}
+/* an empty week: nine open places, dashed like squares still to fill, and the first one asking for you */
+.wr-ghost .wr-lane{border:1.5px dashed var(--edge);border-radius:5px}
+.wr-ghost:first-child .wr-lane{border:1.5px solid var(--yellow);background:color-mix(in srgb,var(--yellow) 16%,transparent)}
+.wr-ghost:first-child .wr-rk{color:var(--washi)}
+.wr-ghost .wr-lbl em{color:var(--washi)}
+@media (prefers-color-scheme:light){
+  .wr-ghost .wr-lane{border-color:#a9a598}
+  .wr-ghost:first-child .wr-lane{border-color:#23252b;background:var(--yellow)}
+  .wr-ghost:first-child .wr-lbl span,.wr-ghost:first-child .wr-lbl em{color:var(--on-yellow)}
+}
+.open .wr-gap{font-size:13px}
 @media (prefers-reduced-motion:reduce){.wr-bar,.wr-len{transition:none}}
 
 /* wide: the board on the left; the call-outs stacked down the right, then Replay and the footer */

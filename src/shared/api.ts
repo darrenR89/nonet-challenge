@@ -256,6 +256,8 @@ export type RaceRsp = {
         crew: {name: string; points: number} | undefined
       }
     | undefined
+  /** Today's daily post id, empty if there isn't one: the empty board sends players to it. */
+  todayPost?: string
 }
 
 /** A play of the week post: the run, and the cube as it started, to play it back. */
