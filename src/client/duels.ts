@@ -86,6 +86,9 @@ export function wireDuels(
 }
 
 /** The start screen's lines for challenges you've received: Accept or Decline, before you play. */
+/** Two crossed swords, for a challenge waiting on you. */
+const DUEL_ICON = `<span class="duelIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg></span>`
+
 export function splashDuelsHTML(duels: readonly Duel[]): string {
   const open = duels.filter(
     d => !d.sent && (d.status === 'offered' || d.status === 'accepted'),
@@ -94,7 +97,7 @@ export function splashDuelsHTML(duels: readonly Duel[]): string {
   return open
     .map(
       d =>
-        `<div class="duelOffer"><p>${line(d)}</p>${
+        `<div class="duelOffer"><div class="duelHead">${DUEL_ICON}<p><span class="duelKick">${d.status === 'offered' ? 'New challenge' : 'Challenge on'}</span>${line(d)}</p></div>${
           d.status === 'offered'
             ? `<div class="duelActs"><button type="button" data-from="${esc(d.themId)}" data-accept="1">Accept</button><button type="button" data-from="${esc(d.themId)}" data-accept="0">Decline</button></div>`
             : `<small>${recordText(d.record)} · play to settle it</small>`

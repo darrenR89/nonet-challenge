@@ -174,7 +174,8 @@
 .su-lv .cv-max{margin-left:auto}
 .su-lv .cv-max span{color:var(--c-ink)}
 .setup h2{font:700 clamp(26px,7vw,34px)/1.1 var(--c-body);margin:8px 0 0}
-.su-lead{margin:0;font-size:14px;line-height:1.45}
+/* full width: the cover's balanced wrapping would leave this short line half empty */
+.setup .su-lead{margin:0;font-size:14px;line-height:1.45;text-wrap:pretty}
 /* opens the "How turns work" modal: a plain text link, but a full-size tap target */
 .su-info{justify-self:start;margin:-6px 0 0;padding:10px 0;min-height:44px;border:0;background:none;color:inherit;
   font:600 14px var(--c-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -192,7 +193,7 @@
 .setup .compact>.chip span,.setup .compact>.chip::after{color:var(--c-ink)}
 .su-extra{display:grid;gap:10px}
 .su-extra:not(:has(>:not([hidden]))){display:none}
-.setup .event,.setup .peek,.setup .duelsSplash{background:rgba(255,255,255,.6)}
+.setup .event,.setup .peek{background:rgba(255,255,255,.6)}
 .su-go{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:6px}
 .su-back{all:unset;box-sizing:border-box;cursor:pointer;padding:0 18px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--c-ink);font:500 15px var(--c-body);display:grid;place-items:center}
 .su-back:focus-visible{outline:2px solid var(--c-ink);outline-offset:2px}
@@ -442,7 +443,7 @@
 @media (max-height:700px){
   .cv.setup{padding-top:12px;padding-bottom:12px}
   .su-in{gap:8px}
-  .su-lead{display:none}
+  .setup .su-lead{display:none}
   .su-info{margin:0;padding:4px 0;min-height:32px}
   .setup h2{font-size:24px;margin-top:0}
   .setup .cv-twists{gap:6px}
