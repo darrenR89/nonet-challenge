@@ -358,26 +358,46 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
       buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.004) * vol
     }
   }
-  // a taiko: a deep skin whose pitch drops as it rings, with the crack of the
-  // stick; small makes the high, tight shime instead. The skin is driven a
-  // little hard, which adds overtones so it still punches on phone speakers
+  // a taiko: a big, struck skin. A drumhead rings at a handful of modes that
+  // are not whole-number multiples, the low ones longest, and its pitch sags
+  // a little just after the strike. Over that, the slap of the stick. Small
+  // makes the shime, the high, tight drum that ticks over it. A little drive
+  // keeps the boom audible on phone speakers.
   const taiko = (at: number, vol: number, small = false): void => {
     const start = Math.round(late(at) * beat * RATE)
-    const [high, low, ring] = small ? [560, 400, 0.07] : [170, 68, 0.4]
+    const [freq, ring, slap] = small ? [640, 0.05, 1.2] : [78, 0.55, 0.5]
+    const modes = [
+      [1, 1, 1],
+      [1.59, 0.55, 0.45],
+      [2.14, 0.35, 0.3],
+      [2.3, 0.25, 0.25],
+      [2.65, 0.15, 0.18],
+    ] as const
     const r = rng(Math.round(at * 1000) + (small ? 7 : 0))
-    let ph = 0
-    let lp = 0
-    for (let i = 0; i < ring * 5 * RATE; i++) {
+    const phase = modes.map(() => 0)
+    let last = 0
+    for (let i = 0; i < ring * 6 * RATE; i++) {
       const t = i / RATE
-      ph += (low + (high - low) * Math.exp(-t * 25)) / RATE
-      lp += 0.6 * (r() * 2 - 1 - lp)
-      const v =
-        Math.tanh(2 * Math.sin(2 * Math.PI * ph)) * Math.exp(-t / ring) +
-        (small ? 1.4 : 1) * lp * Math.exp(-t * 70)
+      const sag = 1 + 0.08 * Math.exp(-t * 30)
+      let v = 0
+      modes.forEach(([ratio, amp, tau], k) => {
+        phase[k] = (phase[k] ?? 0) + (freq * ratio * sag) / RATE
+        v +=
+          amp *
+          Math.exp(-t / (ring * tau)) *
+          Math.sin(2 * Math.PI * (phase[k] ?? 0))
+      })
+      // the stick: bright noise, gone in a few milliseconds
+      const noise = r() * 2 - 1
+      v += slap * (noise - last) * Math.exp(-t * (small ? 300 : 160))
+      last = noise
       const j = (start + i) % len
-      buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.002) * vol
+      buf[j] =
+        (buf[j] ?? 0) +
+        (Math.tanh(1.6 * v) / 1.2) * Math.min(1, t / 0.001) * vol
     }
   }
+
   // a plucked string, by Karplus-Strong: a burst of noise that circles a delay
   // line one period long, softening a little each time round
   const pluck = (
