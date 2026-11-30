@@ -358,8 +358,9 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
       buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.004) * vol
     }
   }
-  // a taiko: a big, struck skin. The stick's slap lands on the beat, and the
-  // boom swells in under it a moment later and rings on long after. A
+  // a taiko: a big, struck skin. The stick's slap and the boom's impact land
+  // together on the beat, with an extra thump in the first moments, and the
+  // boom rings on long after. A
   // drumhead rings at a handful of modes that are not whole-number multiples,
   // the low ones longest, and its pitch sags a little just after the strike.
   // Small makes the shime, the high, tight drum that ticks over it. A little
@@ -367,11 +368,11 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
   // every hit of a drum sounds alike, so each is drawn once and copied
   const hits = new Map<boolean, Float32Array>()
   const drawHit = (small: boolean): Float32Array => {
-    // the boom's pitch, how long it rings, how loud the slap is, and how long
-    // the boom takes to swell in under the slap (seconds)
-    const [freq, ring, slap, swell] = small
-      ? [640, 0.05, 1.2, 0.002]
-      : [78, 1, 0.9, 0.018]
+    // the boom's pitch, how long it rings, how loud the slap is, and how
+    // much harder the skin hits in its first few hundredths of a second
+    const [freq, ring, slap, punch] = small
+      ? [640, 0.05, 1.2, 0]
+      : [78, 1, 0.9, 1]
     const modes = [
       [1, 1, 1],
       [1.59, 0.55, 0.45],
@@ -387,8 +388,8 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
       const t = i / RATE
       const sag = 1 + 0.08 * Math.exp(-t * 30)
       let v = 0
-      // the boom: rises over `swell`, so the slap is heard first
-      const rise = Math.min(1, t / swell) ** 2
+      // the boom: full on the strike, hitting hardest in its first moments
+      const rise = 1 + punch * Math.exp(-t * 25)
       modes.forEach(([ratio, amp, tau], k) => {
         phase[k] = (phase[k] ?? 0) + (freq * ratio * sag) / RATE
         v +=
@@ -397,7 +398,7 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
           Math.exp(-t / (ring * tau)) *
           Math.sin(2 * Math.PI * (phase[k] ?? 0))
       })
-      // the stick: a bright crack of noise on the beat, gone as the boom rises
+      // the stick: a bright crack of noise on the beat
       const noise = r() * 2 - 1
       v += slap * (noise - last) * Math.exp(-t * (small ? 300 : 110))
       last = noise
