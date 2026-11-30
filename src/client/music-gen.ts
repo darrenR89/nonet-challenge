@@ -99,7 +99,7 @@ export type Mood = {
   piano: Piano
   /** seconds a piano note rings on after it is let go, as if pedalled */
   pedal: number
-  /** the most a piano note lands off the beat, in seconds */
+  /** the most a piano note lands behind the beat, in seconds */
   loose: number
   /** the beats in each bar where the piano plays its chord, rolled upwards */
   pianoHits: number[]
@@ -215,7 +215,7 @@ export function moodFor(seed: number): Mood {
     bells,
     piano,
     pedal: pick(r, [0.6, 1.2, 2]),
-    loose: pick(r, [0.01, 0.02, 0.03]),
+    loose: pick(r, [0.005, 0.01, 0.015]),
     pianoHits: pick(r, [[0], [0, 2], [0, 1.5, 3], [0, 2.5], [0, 3]]),
     pulse: pick(r, [
       [0, 2, 1, 2],
@@ -437,14 +437,19 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
   // a soft piano: overtones that fade faster than the note, two strings a hair
   // apart, played a little loosely and left to ring as if pedalled
   const feel = rng(m.bellSeed + 7919 * Object.keys(LOOP_BEATS).indexOf(name))
+  // `roll` is seconds after the beat, for the notes of a rolled chord: added
+  // after the swing, so a rolled chord on a swung off-beat stays together.
+  // A loose note only ever lands a touch behind the beat, never ahead of the
+  // drums and plucks.
   const piano = (
     at: number,
     beats: number,
     freq: number,
     vol: number,
+    roll = 0,
   ): void => {
     const {soft, ring, detune} = PIANOS[m.piano]
-    const off = late(at) * beat + (feel() * 2 - 1) * m.loose
+    const off = late(at) * beat + roll + feel() * m.loose
     const start = ((Math.round(off * RATE) % len) + len) % len
     const v = vol * (0.8 + 0.4 * feel())
     const hold = Math.round((beats * beat + m.pedal) * RATE)
@@ -559,7 +564,7 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
           const next = m.pianoHits[h + 1] ?? 4
           piano(at, next - hit, hz(chord(at) - 5), 0.08)
           ;[0, 2, 4, 5].forEach((d, k) => {
-            piano(at + 0.06 * (k + 1), next - hit, hz(chord(at) + d), 0.045)
+            piano(at, next - hit, hz(chord(at) + d), 0.045, 0.03 * (k + 1))
           })
         })
       break

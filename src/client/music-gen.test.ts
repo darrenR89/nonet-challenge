@@ -110,6 +110,31 @@ test('the plucks answer the piano tune instead of playing over it', () => {
   }
 })
 
+test('a rolled piano chord stays together on a swung off-beat', () => {
+  // find a swung tune whose piano plays on an off-beat
+  let seed = 0
+  let m = moodFor(seed)
+  while (!(m.swing > 0.1 && m.pianoHits.includes(1.5))) m = moodFor(++seed)
+  const beat = 60 / m.bpm
+  const keys = renderLoop('keys', m)
+  // the first sound after the hit's swung time, measured in samples
+  const onset = (from: number): number => {
+    for (let i = from; i < keys.length; i++)
+      if (Math.abs(keys[i] ?? 0) > 0.002) return i
+    return -1
+  }
+  const swung = Math.round((1.5 + m.swing) * beat * RATE)
+  const early = Math.round((1.5 * beat + 0.005) * RATE)
+  // nothing from this chord sounds before the swung beat
+  const quiet = keys.slice(early, swung - 50)
+  const before = quiet.reduce((p, v) => Math.max(p, Math.abs(v)), 0)
+  const ringing = keys
+    .slice(early - 2000, early)
+    .reduce((p, v) => Math.max(p, Math.abs(v)), 0)
+  assert.ok(before <= ringing + 0.01, 'no chord notes before the beat')
+  assert.ok(onset(swung - 50) - swung < 0.03 * RATE, 'the chord starts on it')
+})
+
 test('the chords share out the 8 beats evenly and repeat after them', () => {
   assert.deepEqual(
     [0, 3.9, 4, 7.9, 8].map(at => chordAt([0, 3], at)),
