@@ -168,6 +168,10 @@
 .cv.setup.in{opacity:1}
 .cv.setup[hidden]{display:none}
 .su-in{width:min(440px,100%);display:grid;gap:14px;text-align:left}
+/* on wide screens the print sits behind the page, not over the cards: lift the content above it, and
+   give the cards a solid fill (the old see-through white on yellow) so the print doesn't show through */
+.setup .su-in{position:relative;z-index:1}
+.setup .cv-twists>:not([aria-pressed="true"]):not(.max){background:#fae3a1}
 .su-top{display:flex;justify-content:space-between;gap:12px;margin:0;font:500 13px var(--c-code);letter-spacing:.06em;text-transform:uppercase}
 .su-top b{font-size:18px;margin-left:2px}
 .su-lv{display:flex;align-items:center;gap:10px;margin:0;border-top:1px solid var(--c-ink);padding-top:10px}
@@ -193,7 +197,7 @@
 .setup .compact>.chip span,.setup .compact>.chip::after{color:var(--c-ink)}
 .su-extra{display:grid;gap:10px}
 .su-extra:not(:has(>:not([hidden]))){display:none}
-.setup .event,.setup .peek{background:rgba(255,255,255,.6)}
+.setup .event,.setup .peek{background:#fae3a1}
 .su-go{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:6px}
 .su-back{all:unset;box-sizing:border-box;cursor:pointer;padding:0 18px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--c-ink);font:500 15px var(--c-body);display:grid;place-items:center}
 .su-back:focus-visible{outline:2px solid var(--c-ink);outline-offset:2px}

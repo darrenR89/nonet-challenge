@@ -27,6 +27,8 @@
 .cv .duelKick{color:var(--c-red)}
 .cv .duelHead p{text-wrap:pretty}
 .cv .duelIcon{background:var(--c-red);color:var(--c-paper)}
+/* several challenges share the one card, split by a hairline */
+.cv .duelOffer+.duelOffer{border-top:1px solid var(--c-hair);padding-top:12px}
 .cv .duelActs button{background:transparent;color:var(--c-ink);border-color:var(--c-ink)}
 .cv .duelActs button[data-accept="1"]{background:var(--c-ink);color:var(--c-paper)}
 .cv .duelOffer small{color:var(--c-lead)}
