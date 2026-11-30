@@ -208,13 +208,14 @@ function emptyBoard(
   for (const el of wr.children) (el as HTMLElement).hidden = true
   const open = $('wrOpen')
   open.hidden = false
-  // six faces of nine squares; a few yellow ones, as if someone has started
+  // the home card's cube: six faces of nine loose squares, with the one yellow square in the
+  // middle of a side face
   const faces = ['ft', 'bk', 'rt', 'lt', 'tp', 'bm']
     .map(
-      (f, k) =>
+      f =>
         `<div class="wo-face ${f}">${Array.from(
           {length: 9},
-          (_, c) => `<i${(c + k * 2) % 7 === 0 ? ' class="y"' : ''}></i>`,
+          (_, c) => `<i${f === 'rt' && c === 4 ? ' class="y"' : ''}></i>`,
         ).join('')}</div>`,
     )
     .join('')
