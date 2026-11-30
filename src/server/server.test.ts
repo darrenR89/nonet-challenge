@@ -750,6 +750,8 @@ test('event forms explain mistakes', async () => {
 })
 
 test('the daily job posts once a day, and the week on Mondays', async () => {
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z') // just after midnight Pacific, a Monday
   await daily()
   await daily()
@@ -760,6 +762,21 @@ test('the daily job posts once a day, and the week on Mondays', async () => {
   now = new Date('2026-11-17T08:01:00Z')
   await daily()
   assert.equal(posts.length, 2)
+})
+
+test('a week nobody played gets no weekly top nine post', async () => {
+  now = new Date('2026-11-16T08:01:00Z') // a Monday, after a week with no players
+  await daily()
+  assert.deepEqual(posts, ["Nonet: today's cube · Mon 16 Nov"])
+  const menu = await post<{showToast?: string | {text: string}}>(
+    Endpoint.OnMenuWeekPost,
+    {},
+  )
+  assert.equal(
+    menu.body.showToast,
+    "Nobody played last week, so there's no board to post.",
+  )
+  assert.equal(posts.length, 1)
 })
 
 test('the daily post waits for midnight Pacific and is dated that day', async () => {
@@ -1544,6 +1561,8 @@ test('founder places run out at 100', async () => {
 })
 
 test("the app's posts get mod-only post flair, made once and then reused", async () => {
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z') // Monday: the daily cube and the week's post
   await daily()
   assert.deepEqual(
@@ -1660,6 +1679,8 @@ test('a mod can message themselves the cube list; players never get it', async (
 
 test('pinning can be turned off', async () => {
   pinPosts = false
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z')
   await daily()
   assert.equal(posts.length, 2)
