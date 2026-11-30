@@ -89,21 +89,56 @@ export function wireDuels(
 /** Two crossed swords, for a challenge waiting on you. */
 const DUEL_ICON = `<span class="duelIcon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="m13 19 6-6"/><path d="m16 16 4 4"/><path d="m19 21 2-2"/><path d="M14.5 6.5 18 3h3v3l-3.5 3.5"/><path d="m5 14 4 4"/><path d="m7 17-3 3"/><path d="m3 19 2 2"/></svg></span>`
 
+/** The challenge the start screen is showing, by the other player's id, so it stays put after an answer. */
+let shownId = ''
+
+/**
+ * The start screen's card: one challenge at a time, new ones first, with pills for its status and
+ * the pair's record, and arrows with "1 of 3" when there's more than one.
+ */
 export function splashDuelsHTML(duels: readonly Duel[]): string {
-  const open = duels.filter(
-    d => !d.sent && (d.status === 'offered' || d.status === 'accepted'),
-  )
+  const open = duels
+    .filter(d => !d.sent && (d.status === 'offered' || d.status === 'accepted'))
+    .sort(
+      (a, b) => Number(b.status === 'offered') - Number(a.status === 'offered'),
+    )
   if (!open.length) return ''
-  return open
+  const at = Math.max(
+    0,
+    open.findIndex(d => d.themId === shownId),
+  )
+  shownId = open[at]?.themId ?? ''
+  const nav =
+    open.length > 1
+      ? `<div class="duelNav"><button type="button" class="duelStep" data-step="-1" aria-label="Previous challenge">‹</button><span class="duelOf" aria-live="polite"></span><button type="button" class="duelStep" data-step="1" aria-label="Next challenge">›</button></div>`
+      : ''
+  return `${open
     .map(
-      d =>
-        `<div class="duelOffer"><div class="duelHead">${DUEL_ICON}<p><span class="duelKick">${d.status === 'offered' ? 'New challenge' : 'Challenge on'}</span>${line(d)}</p></div>${
+      (d, i) =>
+        `<div class="duelOffer" data-id="${esc(d.themId)}"${i === at ? '' : ' hidden'}><div class="duelHead">${DUEL_ICON}<div><p class="duelPills">${
+          d.status === 'offered'
+            ? '<span class="pill new">New</span>'
+            : '<span class="pill on">On</span>'
+        }<span class="pill rec">${recordText(d.record)}</span></p><p>${line(d)}</p></div></div><div class="duelFoot">${
           d.status === 'offered'
             ? `<div class="duelActs"><button type="button" data-from="${esc(d.themId)}" data-accept="1">Accept</button><button type="button" data-from="${esc(d.themId)}" data-accept="0">Decline</button></div>`
-            : `<small>${recordText(d.record)} · play to settle it</small>`
-        }</div>`,
+            : '<small>Play today’s cube to settle it</small>'
+        }${nav}</div></div>`,
     )
-    .join('')
+    .join('')}`
+}
+
+/** Shows challenge i of the card's challenges, wrapping round, and says which one it is. */
+function showDuel(root: HTMLElement, i: number): void {
+  const offers = [...root.querySelectorAll<HTMLElement>('.duelOffer')]
+  const n = offers.length
+  const at = ((i % n) + n) % n
+  offers.forEach((o, k) => {
+    o.hidden = k !== at
+  })
+  shownId = offers[at]?.dataset.id ?? ''
+  for (const el of root.querySelectorAll('.duelOf'))
+    el.textContent = `${at + 1} of ${n}`
 }
 
 /** Wires the start screen's Accept and Decline buttons. */
@@ -111,6 +146,11 @@ export function wireAnswers(
   root: HTMLElement,
   onChange: (duels: Duel[]) => void,
 ): void {
+  const offers = [...root.querySelectorAll<HTMLElement>('.duelOffer')]
+  const current = (): number => offers.findIndex(o => !o.hidden)
+  showDuel(root, Math.max(0, current()))
+  for (const b of root.querySelectorAll<HTMLButtonElement>('[data-step]'))
+    b.onclick = () => showDuel(root, current() + Number(b.dataset.step))
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-from]'))
     b.onclick = async () => {
       for (const x of root.querySelectorAll<HTMLButtonElement>('[data-from]'))
