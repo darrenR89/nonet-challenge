@@ -195,39 +195,40 @@ async function main(): Promise<void> {
 }
 
 /**
- * A week nobody has played yet: nine open places on the board, and a nudge to go and take the
- * first one. On a finished week that went unplayed, it points at the week that's running now.
+ * A week nobody has played yet: no empty board, just a turning cube, a line that says the board is
+ * waiting for players, and Play today's cube front and centre. A finished week that went unplayed
+ * points at the week that's running now.
  */
 function emptyBoard(
   from: string | undefined,
   final: boolean,
   todayPost: string,
 ): void {
-  $('wr').classList.add('open')
-  $('wrKicker').textContent = from
-    ? `Week of ${shortDate(from)}`
+  const wr = $('wr')
+  for (const el of wr.children) (el as HTMLElement).hidden = true
+  const open = $('wrOpen')
+  open.hidden = false
+  // six faces of nine squares; a few yellow ones, as if someone has started
+  const faces = ['ft', 'bk', 'rt', 'lt', 'tp', 'bm']
+    .map(
+      (f, k) =>
+        `<div class="wo-face ${f}">${Array.from(
+          {length: 9},
+          (_, c) => `<i${(c + k * 2) % 7 === 0 ? ' class="y"' : ''}></i>`,
+        ).join('')}</div>`,
+    )
+    .join('')
+  $('woCube').innerHTML = `<div class="wo-spin">${faces}</div>`
+  $('woKicker').textContent = from
+    ? `Weekly top nine · week of ${shortDate(from)}`
     : 'Weekly top nine'
-  $('wrTitle').textContent = final
-    ? 'Nine places, never taken.'
-    : 'Nine places. All open.'
-  $('wrMeta').textContent = final
-    ? 'Nobody made the board this week.'
-    : 'No one is on the board yet.'
-  $('wrDays').hidden = true
-  $('wrTrio').hidden = true
-  const list = $('wrRace')
-  list.style.height = 'calc(9 * var(--row))'
-  list.innerHTML = Array.from(
-    {length: 9},
-    (_, k) =>
-      `<li class="wr-bar wr-ghost" style="transform:translateY(calc(${k} * var(--row)))"><span class="wr-rk">${k + 1}</span><div class="wr-lane">${k === 0 ? '<div class="wr-lbl"><span>Your name here</span><em>?</em></div>' : ''}</div></li>`,
-  ).join('')
-  $('wrGap').innerHTML = final
-    ? 'A new week starts every Monday. <b>Today’s cube is up now.</b>'
-    : 'Solve today’s cube and <b>you set the pace</b> for everyone after you.'
-  const play = $('wrPlay')
-  play.textContent = 'Play today’s cube'
-  play.classList.add('wk-cta')
+  $('woTitle').textContent = final
+    ? 'Nobody claimed this week.'
+    : 'The board is waiting.'
+  $('woLine').textContent = final
+    ? 'A new week is already under way. Play today’s cube to get on its board.'
+    : 'No one has made this week’s top nine yet. Play today’s cube and you’re on it.'
+  const play = $('woPlay')
   if (todayPost)
     play.onclick = () => navigateToPost(todayPost as `t3_${string}`)
   else play.hidden = true
