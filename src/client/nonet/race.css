@@ -59,6 +59,14 @@
 @keyframes wo-turn{to{transform:rotateX(-24deg) rotateY(322deg)}}
 @media (prefers-reduced-motion:reduce){.wo-spin{animation:none}}
 @media (prefers-color-scheme:light){.wo-face{background:#23252b}}
+/* dark: inverted, as the print is, so the cube stands out on graphite: a cream body with ink squares */
+@media (prefers-color-scheme:dark){
+  .wo-face{background:#eceae3}
+  .wo-face i{background:#23252b}
+  .wo-face.rt i,.wo-face.lt i{background:#30333b}
+  .wo-face.tp i,.wo-face.bm i{background:#3b3e47}
+  .wo-face i.y{background:var(--yellow)}
+}
 .wo-kicker{margin:0;font:500 11px var(--code);letter-spacing:.12em;text-transform:uppercase;color:var(--lead)}
 .wo-title{margin:0;font:400 clamp(30px,8.5vw,52px)/1.05 var(--display);text-wrap:balance}
 .wo-line{margin:0;max-width:34ch;font:15px/1.45 var(--body);color:var(--lead);text-wrap:pretty}
