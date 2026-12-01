@@ -103,6 +103,7 @@ import {
   getDayStats,
   getMyDay,
   getStreak,
+  guestStartAllowed,
   lockTier,
   markForfeit,
   markScored,
@@ -641,6 +642,11 @@ async function routeStart(req: StartReq): Promise<StartRsp> {
     throw new HttpError(400, `Pick 0 to ${maxTurns(level)} turns.`)
   // logged out: today's cube to play, and an id to claim the run with after signing up
   if (!uid) {
+    if (!(await guestStartAllowed(clock.now().getTime())))
+      throw new HttpError(
+        429,
+        'Lots of people are starting right now. Log in to play, or try again in a minute.',
+      )
     const guest = await startGuest(day, req.tier, clock.now().getTime())
     return {tier: req.tier, puzzle: await dayPuzzle(day, req.tier), guest}
   }

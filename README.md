@@ -75,6 +75,8 @@ npm test        # types, lint, unit tests and the build
 npm run upload  # npm test, then the sweep, then devvit upload; stops at the first failure
 ```
 
+`npm run publish` sends the app to Reddit for review and to every install, so it stops unless you mean it: run `NONET_PUBLISH=yes npm run publish`.
+
 ### Before every upload
 
 `npm run upload` won't upload unless the sweep passes. The sweep (`npm run check:ui`, in `tools/check/sweep.mjs`) opens every screen of the game at phone, small phone, sideways phone, tablet and desktop sizes, in dark and light mode, in Chrome's engine and Safari's. It fails on any of these:
