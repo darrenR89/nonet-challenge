@@ -31,6 +31,7 @@ import {
 import type {Puzzle} from '../shared/model.js'
 import {code, type MoveLog} from '../shared/replay.ts'
 import {type RunStats, weekKey} from '../shared/scoring.ts'
+import {guestCap} from './board.ts'
 import {dayPuzzle} from './cube.ts'
 import {eventsSwitch} from './events.ts'
 import {clock, onReq, runDaily} from './server.ts'
@@ -962,6 +963,25 @@ test("logged-out players play today's cube, and claim the run after signing up",
   as('t2_cat', 'cat')
   const again = await post<ErrorRsp>(Endpoint.Score, req)
   assert.equal(again.status, 409)
+})
+
+test('logged-out starts are capped each minute; logged-in ones never are', async () => {
+  guestCap.perMinute = 2
+  try {
+    as(undefined)
+    for (let i = 0; i < 2; i++)
+      assert.equal((await post(Endpoint.Start, {tier: 1})).status, 200)
+    const third = await post<ErrorRsp>(Endpoint.Start, {tier: 1})
+    assert.equal(third.status, 429)
+    assert.match(third.body.error, /Log in to play/)
+    as('t2_ann', 'ann')
+    assert.equal((await post(Endpoint.Start, {tier: 1})).status, 200)
+    later(60) // the next minute
+    as(undefined)
+    assert.equal((await post(Endpoint.Start, {tier: 1})).status, 200)
+  } finally {
+    guestCap.perMinute = 300
+  }
 })
 
 test('a claimed run still has to fit the time since its logged-out start', async () => {

@@ -91,6 +91,20 @@ export async function lockTier(
 // the player's run can be claimed once they sign up and the server still knows when it began.
 const guestKey = (day: string, id: string): string => `guest:${day}:${id}`
 
+/**
+ * Logged-out starts allowed a minute, across the subreddit. Each one stores a record for two days,
+ * so a script hammering the start route can't fill Redis. Swappable in tests.
+ */
+export const guestCap = {perMinute: 300}
+
+/** Counts a logged-out start in this minute. False once the minute is over the cap. */
+export async function guestStartAllowed(nowMs: number): Promise<boolean> {
+  const key = `guestStarts:${Math.floor(nowMs / 60000)}`
+  const n = await redis.hIncrBy(key, 'n', 1)
+  if (n === 1) await redis.expire(key, 120)
+  return n <= guestCap.perMinute
+}
+
 /** Notes a logged-out start and returns its id. */
 export async function startGuest(
   day: string,
