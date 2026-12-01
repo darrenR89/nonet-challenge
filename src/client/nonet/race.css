@@ -40,7 +40,17 @@
 .wr-trio b{display:block;color:var(--washi);font-weight:500;font-size:12px;overflow-wrap:anywhere}
 .wr-ctrls{display:flex}
 .wr-ctrls button{flex:1}
-.wr-empty{margin:auto;color:var(--lead)}
+/* an empty week: no empty board, just a slowly turning cube, big type and Play front and centre */
+.wo{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:16px 18px}
+.wo[hidden]{display:none}
+/* the home card's cube (minicube.ts), the same in light and dark */
+.wo-cube{--mc-body:#121316;--mc-top:#f6f5f0;--mc-right:#e4e2da;--mc-left:#d6d3c9;--mc-gold:#f5c12e;--mc-mark:#23252b;
+  display:block;width:132px;height:132px;margin-bottom:-4px}
+.wo-kicker{margin:0;font:500 11px var(--code);letter-spacing:.12em;text-transform:uppercase;color:var(--lead)}
+.wo-title{margin:0;font:400 clamp(30px,8.5vw,52px)/1.05 var(--display);text-wrap:balance}
+.wo-line{margin:0;max-width:34ch;font:15px/1.45 var(--body);color:var(--lead);text-wrap:pretty}
+.wo-play{margin-top:10px;min-height:52px;padding:0 30px;font-size:16px;border-radius:10px}
+@media (min-width:600px){.wo-cube{width:156px;height:156px}.wo-line{font-size:16px}.wo-play{min-height:56px;padding:0 40px;font-size:17px}}
 @media (prefers-reduced-motion:reduce){.wr-bar,.wr-len{transition:none}}
 
 /* wide: the board on the left; the call-outs stacked down the right, then Replay and the footer */

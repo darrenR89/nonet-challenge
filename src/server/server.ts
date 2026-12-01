@@ -1198,10 +1198,12 @@ async function routeRace(): Promise<RaceRsp> {
   const d = context.postData as
     | {race?: unknown; from?: unknown; final?: unknown}
     | undefined
+  const todayPost = (await redis.hGet(DAILY_POSTS, today())) ?? ''
   if (typeof d?.race !== 'string' || typeof d.from !== 'string')
-    return {race: undefined}
+    return {race: undefined, todayPost}
   return {
     race: await weekRace(d.race, d.from, d.final === true, context.userId),
+    todayPost,
   }
 }
 
@@ -1599,14 +1601,20 @@ export function crewsText(
 
 /**
  * The week's top nine and its solve of the week, pinned second. `final` is a week that has closed,
- * which is all the app posts now; a week so far is only kept for older posts.
+ * which is all the app posts now; a week so far is only kept for older posts. Returns the post's
+ * link, or undefined when nobody played that week and nothing was posted.
  */
 async function postWeekResults(
   week: string,
   from: string,
   final: boolean,
-): Promise<string> {
+): Promise<string | undefined> {
   const b = await readBoard(boardKey.week(week), week, undefined)
+  // a week nobody played isn't posted: an empty board in the feed only says the game is quiet
+  if (!b.players) {
+    console.log(`week ${week}: nobody played, so no weekly top nine post`)
+    return
+  }
   const spot = await getSpot(week)
   const crews = crewsText(await topCrews(week, BOARD_TOP))
   const sub = context.subredditName
@@ -1655,6 +1663,10 @@ async function postEventResults(e: GameEvent): Promise<void> {
 async function routeMenuWeekPost(): Promise<UiResponse> {
   const {week, from} = lastClosedWeek(today())
   const url = await postWeekResults(week, from, true)
+  if (!url)
+    return {
+      showToast: "Nobody played last week, so there's no board to post.",
+    }
   return {
     showToast: {text: "Last week's board is posted.", appearance: 'success'},
     navigateTo: url,

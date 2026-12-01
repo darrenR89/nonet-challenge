@@ -1,12 +1,13 @@
 // The weekly top nine post: the week's board played back a day at a time. The bars grow with each
 // day's points and players swap places; the player's own bar is yellow, with the gap to ninth.
-import {context} from '@devvit/web/client'
+import {context, navigateToPost} from '@devvit/web/client'
 import './nonet/fonts.css'
 import './nonet/weekly.css'
 import './nonet/race.css'
 import type {RaceRow} from '../shared/api.ts'
 import {addDays, shortDate} from '../shared/scoring.ts'
 import {getRace} from './api.ts'
+import {startMiniCube} from './minicube.ts'
 import {playAt} from './weekly.ts'
 
 const $ = (id: string): HTMLElement => {
@@ -33,12 +34,12 @@ async function main(): Promise<void> {
   const where = playAt(context.subredditName)
   $('wkWhere').textContent = where.sub
   $('wkPlayAt').innerHTML = where.line
-  const race = (await getRace())?.race
+  const rsp = await getRace()
+  const race = rsp?.race
   const wr = $('wr')
   wr.removeAttribute('aria-busy')
   if (!race?.rows.length) {
-    for (const el of wr.children) (el as HTMLElement).hidden = true
-    $('wrEmpty').hidden = false
+    emptyBoard(race?.from, race?.final === true, rsp?.todayPost ?? '')
     return
   }
   $('wrTitle').textContent = race.final
@@ -192,6 +193,38 @@ async function main(): Promise<void> {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches)
     show(lastDay, null)
   else play()
+}
+
+/**
+ * A week nobody has played yet: no empty board, just the home card's turning cube, a line that says the board is
+ * waiting for players, and Play today's cube front and centre. A finished week that went unplayed
+ * points at the week that's running now.
+ */
+function emptyBoard(
+  from: string | undefined,
+  final: boolean,
+  todayPost: string,
+): void {
+  const wr = $('wr')
+  for (const el of wr.children) (el as HTMLElement).hidden = true
+  const open = $('wrOpen')
+  open.hidden = false
+  // the home card's turning cube, bigger
+  const cube = $('woCube')
+  if (cube instanceof HTMLCanvasElement) startMiniCube(cube)
+  $('woKicker').textContent = from
+    ? `Weekly top nine · week of ${shortDate(from)}`
+    : 'Weekly top nine'
+  $('woTitle').textContent = final
+    ? 'Nobody claimed this week.'
+    : 'The board is waiting.'
+  $('woLine').textContent = final
+    ? 'A new week is already under way. Play today’s cube to get on its board.'
+    : 'No one has made this week’s top nine yet. Play today’s cube and you’re on it.'
+  const play = $('woPlay')
+  if (todayPost)
+    play.onclick = () => navigateToPost(todayPost as `t3_${string}`)
+  else play.hidden = true
 }
 
 void main()

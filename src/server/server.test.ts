@@ -854,16 +854,34 @@ test('event forms explain mistakes', async () => {
 })
 
 test('the daily job posts once a day, and the week on Mondays', async () => {
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z') // just after midnight Pacific, a Monday
   await daily()
   await daily()
-  assert.equal(posts.length, 2)
+  assert.equal(posts.length, 3)
   assert.match(posts[0] ?? '', /^Nonet: today's cube · Mon 16 Nov/)
   assert.match(posts[1] ?? '', /^Nonet · weekly top nine · week of Mon 9 Nov$/)
+  assert.match(posts[2] ?? '', /^Nonet · play of the week/)
   autoPost = false
   now = new Date('2026-11-17T08:01:00Z')
   await daily()
-  assert.equal(posts.length, 2)
+  assert.equal(posts.length, 3)
+})
+
+test('a week nobody played gets no weekly top nine post', async () => {
+  now = new Date('2026-11-16T08:01:00Z') // a Monday, after a week with no players
+  await daily()
+  assert.deepEqual(posts, ["Nonet: today's cube · Mon 16 Nov"])
+  const menu = await post<{showToast?: string | {text: string}}>(
+    Endpoint.OnMenuWeekPost,
+    {},
+  )
+  assert.equal(
+    menu.body.showToast,
+    "Nobody played last week, so there's no board to post.",
+  )
+  assert.equal(posts.length, 1)
 })
 
 test('a daily post Reddit refused is tried again by the second cron run', async () => {
@@ -879,19 +897,21 @@ test('a daily post Reddit refused is tried again by the second cron run', async 
 })
 
 test("on a Monday, a failed daily post doesn't stop the week's jobs, and each is retried on its own", async () => {
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z') // just after midnight Pacific, a Monday
   postFails = 1
   await daily()
-  assert.deepEqual(posts, ['Nonet · weekly top nine · week of Mon 9 Nov'])
+  const week = posts.slice()
+  assert.equal(week.length, 2)
+  assert.equal(week[0], 'Nonet · weekly top nine · week of Mon 9 Nov')
+  assert.match(week[1] ?? '', /^Nonet · play of the week/)
   assert.ok(wiki.pages.size > 0, 'the wiki is written')
   postFails = 1 // Reddit is still down an hour later; the week's jobs don't run again
   await daily()
-  assert.equal(posts.length, 1)
+  assert.equal(posts.length, 2)
   await daily()
-  assert.deepEqual(posts, [
-    'Nonet · weekly top nine · week of Mon 9 Nov',
-    "Nonet: today's cube · Mon 16 Nov",
-  ])
+  assert.deepEqual(posts, [...week, "Nonet: today's cube · Mon 16 Nov"])
 })
 
 test('the daily post waits for midnight Pacific and is dated that day', async () => {
@@ -1676,19 +1696,22 @@ test('founder places run out at 100', async () => {
 })
 
 test("the app's posts get mod-only post flair, made once and then reused", async () => {
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z') // Monday: the daily cube and the week's post
   await daily()
   assert.deepEqual(
     templates.map(t => t.text),
-    ['Daily cube', 'Weekly top nine'],
+    ['Daily cube', 'Weekly top nine', 'Play of the week'],
   )
   assert.deepEqual(postFlairs, [
     ['t3_post', 'tpl1'],
     ['t3_post', 'tpl2'],
+    ['t3_post', 'tpl3'],
   ])
   now = new Date('2026-11-17T08:01:00Z')
   await daily()
-  assert.equal(templates.length, 2, 'no new template the second day')
+  assert.equal(templates.length, 3, 'no new template the second day')
   assert.deepEqual(postFlairs.at(-1), ['t3_post', 'tpl1'])
 })
 
@@ -1793,9 +1816,11 @@ test('a mod can message themselves the cube list; players never get it', async (
 
 test('pinning can be turned off', async () => {
   pinPosts = false
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z')
   await daily()
-  assert.equal(posts.length, 2)
+  assert.equal(posts.length, 3)
   assert.deepEqual(pins, [])
 })
 
