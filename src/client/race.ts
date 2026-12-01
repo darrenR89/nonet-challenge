@@ -7,6 +7,7 @@ import './nonet/race.css'
 import type {RaceRow} from '../shared/api.ts'
 import {addDays, shortDate} from '../shared/scoring.ts'
 import {getRace} from './api.ts'
+import {startMiniCube} from './minicube.ts'
 import {playAt} from './weekly.ts'
 
 const $ = (id: string): HTMLElement => {
@@ -195,7 +196,7 @@ async function main(): Promise<void> {
 }
 
 /**
- * A week nobody has played yet: no empty board, just a turning cube, a line that says the board is
+ * A week nobody has played yet: no empty board, just the home card's turning cube, a line that says the board is
  * waiting for players, and Play today's cube front and centre. A finished week that went unplayed
  * points at the week that's running now.
  */
@@ -208,19 +209,9 @@ function emptyBoard(
   for (const el of wr.children) (el as HTMLElement).hidden = true
   const open = $('wrOpen')
   open.hidden = false
-  // the game's own cube: six faces of nine cream squares on black, a few yellow ones and a few
-  // marked with a dot, as on the start screen
-  const faces = ['ft', 'bk', 'rt', 'lt', 'tp', 'bm']
-    .map(
-      (f, k) =>
-        `<div class="wo-face ${f}">${Array.from({length: 9}, (_, c) => {
-          const cls =
-            (c + k * 2) % 7 === 0 ? 'y' : (c * 5 + k) % 6 === 0 ? 'd' : ''
-          return `<i${cls ? ` class="${cls}"` : ''}></i>`
-        }).join('')}</div>`,
-    )
-    .join('')
-  $('woCube').innerHTML = `<div class="wo-spin">${faces}</div>`
+  // the home card's turning cube, bigger
+  const cube = $('woCube')
+  if (cube instanceof HTMLCanvasElement) startMiniCube(cube)
   $('woKicker').textContent = from
     ? `Weekly top nine · week of ${shortDate(from)}`
     : 'Weekly top nine'

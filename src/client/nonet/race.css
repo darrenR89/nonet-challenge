@@ -43,29 +43,14 @@
 /* an empty week: no empty board, just a slowly turning cube, big type and Play front and centre */
 .wo{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:16px 18px}
 .wo[hidden]{display:none}
-.wo-cube{--s:84px;width:var(--s);height:var(--s);perspective:600px;margin-bottom:24px}
-.wo-spin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-38deg);animation:wo-turn 14s linear infinite}
-.wo-face{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;background:#23252b;border-radius:6px;backface-visibility:hidden}
-/* the game's cube, the same in light and dark: black body, cream squares shaded by face, yellow
-   ones, and an ink dot on a few */
-.wo-face i{position:relative;border-radius:3px;background:#f6f5f0}
-.wo-face.rt i,.wo-face.lt i{background:#e4e2da}
-.wo-face.tp i,.wo-face.bm i{background:#d6d3c9}
-.wo-face i.y{background:#f5c12e}
-.wo-face i.d::after{content:"";position:absolute;inset:38%;border-radius:2px;background:#23252b}
-.wo-face.ft{transform:translateZ(calc(var(--s) / 2))}
-.wo-face.bk{transform:rotateY(180deg) translateZ(calc(var(--s) / 2))}
-.wo-face.rt{transform:rotateY(90deg) translateZ(calc(var(--s) / 2))}
-.wo-face.lt{transform:rotateY(-90deg) translateZ(calc(var(--s) / 2))}
-.wo-face.tp{transform:rotateX(90deg) translateZ(calc(var(--s) / 2))}
-.wo-face.bm{transform:rotateX(-90deg) translateZ(calc(var(--s) / 2))}
-@keyframes wo-turn{to{transform:rotateX(-24deg) rotateY(322deg)}}
-@media (prefers-reduced-motion:reduce){.wo-spin{animation:none}}
+/* the home card's cube (minicube.ts), the same in light and dark */
+.wo-cube{--mc-body:#121316;--mc-top:#f6f5f0;--mc-right:#e4e2da;--mc-left:#d6d3c9;--mc-gold:#f5c12e;--mc-mark:#23252b;
+  display:block;width:132px;height:132px;margin-bottom:-4px}
 .wo-kicker{margin:0;font:500 11px var(--code);letter-spacing:.12em;text-transform:uppercase;color:var(--lead)}
 .wo-title{margin:0;font:400 clamp(30px,8.5vw,52px)/1.05 var(--display);text-wrap:balance}
 .wo-line{margin:0;max-width:34ch;font:15px/1.45 var(--body);color:var(--lead);text-wrap:pretty}
 .wo-play{margin-top:10px;min-height:52px;padding:0 30px;font-size:16px;border-radius:10px}
-@media (min-width:600px){.wo-cube{--s:104px}.wo-line{font-size:16px}.wo-play{min-height:56px;padding:0 40px;font-size:17px}}
+@media (min-width:600px){.wo-cube{width:156px;height:156px}.wo-line{font-size:16px}.wo-play{min-height:56px;padding:0 40px;font-size:17px}}
 @media (prefers-reduced-motion:reduce){.wr-bar,.wr-len{transition:none}}
 
 /* wide: the board on the left; the call-outs stacked down the right, then Replay and the footer */
