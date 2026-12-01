@@ -1504,6 +1504,31 @@ async function claim(what: string, id: string): Promise<boolean> {
   return (await redis.hSetNX(`once:${what}`, id, '1')) === 1
 }
 
+/** Gives a claim back after the job failed, so the next run tries again. */
+async function unclaim(what: string, id: string): Promise<void> {
+  await redis.hDel(`once:${what}`, [id])
+}
+
+/**
+ * Runs a once-only job. A job that throws gives its claim back and is logged, so the next cron
+ * run tries again. True when the job has run, now or before.
+ */
+async function runOnce(
+  what: string,
+  id: string,
+  job: () => Promise<unknown>,
+): Promise<boolean> {
+  if (!(await claim(what, id))) return true
+  try {
+    await job()
+    return true
+  } catch (err) {
+    await unclaim(what, id)
+    console.warn(`${what} ${id} failed: ${err}`)
+    return false
+  }
+}
+
 async function routeMenuNewPost(): Promise<UiResponse> {
   const day = today()
   await ensureDay(day)
@@ -1763,24 +1788,41 @@ export async function runDaily(): Promise<void> {
       console.warn(`flair failed: ${err}`),
     )
   const auto = await setting('autoPost')
-  if (auto && (await claim('post', day)))
-    await notifyNewCube(day, await postDaily(day))
+  if (auto && (await claim('post', day))) {
+    // a failed post gives the claim back, so the second cron run an hour later tries again
+    const made = await postDaily(day).catch(async err => {
+      await unclaim('post', day)
+      console.warn(`daily post failed: ${err}`)
+      return undefined
+    })
+    if (made)
+      await notifyNewCube(day, made).catch(err =>
+        console.warn(`notify failed: ${err}`),
+      )
+  }
   const yesterday = addDays(day, -1)
   const lastWeek = weekKey(yesterday)
-  if (weekday(day) === 1 && (await claim('week', lastWeek))) {
-    await saveWeek(lastWeek, addDays(day, -7))
-    if (auto) await postWeekResults(lastWeek, addDays(day, -7), true)
-    if (auto && (await setting('playPost')))
-      await postPlayOfWeek(lastWeek).catch(err =>
-        console.warn(`play of the week failed: ${err}`),
+  // each Monday job has its own claim, so one failure doesn't stop the others, and the second
+  // cron run retries only what failed
+  if (weekday(day) === 1) {
+    const from = addDays(day, -7)
+    const saved = await runOnce('week', lastWeek, () =>
+      saveWeek(lastWeek, from),
+    )
+    if (saved && auto) {
+      await runOnce('weekPost', lastWeek, () =>
+        postWeekResults(lastWeek, from, true),
       )
-    await writeWiki(day).catch(err => console.warn(`wiki failed: ${err}`))
+      if (await setting('playPost'))
+        await runOnce('playPost', lastWeek, () => postPlayOfWeek(lastWeek))
+    }
+    await runOnce('wiki', day, () => writeWiki(day))
   }
   if (!auto) return
   if (!eventsSwitch.on) return
   for (const e of await listEvents())
-    if (e.end === yesterday && (await claim('event', e.id)))
-      await postEventResults(e)
+    if (e.end === yesterday)
+      await runOnce('event', e.id, () => postEventResults(e))
 }
 
 // ---------- moderator tools ----------
