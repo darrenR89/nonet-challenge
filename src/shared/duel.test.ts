@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
-import {challengeText, cleanName, duelResult, recordText} from './duel.ts'
+import {
+  CHALLENGE_CUTOFF_MS,
+  challengesOpen,
+  challengeText,
+  cleanName,
+  duelResult,
+  recordText,
+  timeLeftText,
+} from './duel.ts'
 
 test('a duel is pending until both scores are in, then higher wins', () => {
   assert.equal(duelResult(undefined, 400), 'pending')
@@ -22,9 +30,30 @@ test('usernames lose u/ and @, and junk is refused', () => {
 
 test('the comment tags the player and gives the score to beat', () => {
   assert.equal(
-    challengeText('ann', 'bob', 1234, 322),
-    "u/bob, u/ann scored 1,234 on Nonet #322 and challenges you to beat it. Open today's cube in this post to accept, before you play.",
+    challengeText('ann', 'bob', 1234, 322, 5 * 3600000),
+    "u/bob, u/ann scored 1,234 on Nonet #322 and challenges you to beat it. Open today's cube in this post to accept, before you play. It ends at midnight Pacific time, in 5h.",
   )
+})
+
+test('time left reads in hours, then hours and minutes, then minutes', () => {
+  const min = 60000
+  assert.equal(timeLeftText(20 * 60 * min), '20h')
+  assert.equal(
+    timeLeftText(3 * 60 * min + 40 * min),
+    '4h',
+    'to the nearest hour',
+  )
+  assert.equal(timeLeftText(19 * 60 * min + 20 * min), '19h')
+  assert.equal(timeLeftText(2 * 60 * min + 20 * min), '2h 20m')
+  assert.equal(timeLeftText(60 * min), '1h')
+  assert.equal(timeLeftText(40 * min), '40m')
+  assert.equal(timeLeftText(10), '1m', 'never 0m')
+})
+
+test('new challenges stop in the last hour of the day', () => {
+  assert.equal(challengesOpen(CHALLENGE_CUTOFF_MS + 1), true)
+  assert.equal(challengesOpen(CHALLENGE_CUTOFF_MS), false)
+  assert.equal(challengesOpen(5 * 60000), false)
 })
 
 test('the record reads from your side', () => {

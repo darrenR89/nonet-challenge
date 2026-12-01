@@ -4,6 +4,24 @@
 /** How many players one person can challenge in a day. */
 export const MAX_CHALLENGES = 5
 
+/** New challenges stop this long before midnight Pacific, so there's time to answer and play. */
+export const CHALLENGE_CUTOFF_MS = 60 * 60 * 1000
+
+/** True while new challenges can be sent, given the time left in the puzzle day. */
+export function challengesOpen(msLeft: number): boolean {
+  return msLeft > CHALLENGE_CUTOFF_MS
+}
+
+/** How long a challenge has left, such as "5h", "1h 20m" or "40m". From 3 hours, to the nearest hour. */
+export function timeLeftText(msLeft: number): string {
+  const mins = Math.max(1, Math.ceil(msLeft / 60000))
+  if (mins >= 180) return `${Math.round(mins / 60)}h`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  if (!h) return `${m}m`
+  return m ? `${h}h ${m}m` : `${h}h`
+}
+
 export type DuelResult = 'pending' | 'won' | 'lost' | 'tied'
 
 /**
@@ -61,8 +79,9 @@ export function challengeText(
   to: string,
   score: number,
   cubeNo: number,
+  msLeft: number,
 ): string {
-  return `u/${to}, u/${from} scored ${score.toLocaleString('en-GB')} on Nonet #${cubeNo} and challenges you to beat it. Open today's cube in this post to accept, before you play.`
+  return `u/${to}, u/${from} scored ${score.toLocaleString('en-GB')} on Nonet #${cubeNo} and challenges you to beat it. Open today's cube in this post to accept, before you play. It ends at midnight Pacific time, in ${timeLeftText(msLeft)}.`
 }
 
 /** A record line such as "You lead 3–2" or "Level at 1–1, 1 tie". */

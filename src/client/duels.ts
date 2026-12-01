@@ -1,7 +1,14 @@
 // Challenges in the game: the end card's "Challenge someone" box and head-to-head
 // results, and a line on the start screen when someone has challenged you.
 import './nonet/duels.css'
-import {type Duel, MAX_CHALLENGES, recordText} from '../shared/duel.ts'
+import {
+  challengesOpen,
+  type Duel,
+  MAX_CHALLENGES,
+  recordText,
+  timeLeftText,
+} from '../shared/duel.ts'
+import {msUntilNextDay} from '../shared/scoring.ts'
 import {answerChallenge, challenge, lastError} from './api.ts'
 
 const esc = (s: string): string =>
@@ -42,7 +49,7 @@ function line(d: Readonly<Duel>): string {
   }
 }
 
-/** The end card's challenges box. canChallenge is false until today's score is in. */
+/** The end card's challenges box. canChallenge is false until today's score is in, and after giving up. */
 export function duelsHTML(
   duels: readonly Duel[],
   canChallenge: boolean,
@@ -56,11 +63,14 @@ export function duelsHTML(
         )
         .join('')}</ul>`
     : ''
+  const msLeft = msUntilNextDay()
   const form =
-    canChallenge && sent < MAX_CHALLENGES
-      ? `<form class="duelForm" id="duelForm"><input id="duelName" name="name" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="username" aria-label="Reddit username to challenge" maxlength="23" required><button type="submit">Challenge</button></form>
-    <p class="meta" id="duelMsg" aria-live="polite">They're tagged in a comment here, and accept before they play.</p>`
-      : ''
+    !canChallenge || sent >= MAX_CHALLENGES
+      ? ''
+      : challengesOpen(msLeft)
+        ? `<form class="duelForm" id="duelForm"><input id="duelName" name="name" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="username" aria-label="Reddit username to challenge" maxlength="23" required><button type="submit">Challenge</button></form>
+    <p class="meta" id="duelMsg" aria-live="polite">They're tagged in a comment here, and accept before they play. Challenges end at midnight Pacific, in ${timeLeftText(msLeft)}.</p>`
+        : `<p class="meta">Challenges close an hour before midnight Pacific, so there's time to play. Send one tomorrow.</p>`
   if (!list && !form) return ''
   return `<div class="duels"><h3>Challenge someone</h3>${list}${form}</div>`
 }
@@ -103,6 +113,7 @@ export function splashDuelsHTML(duels: readonly Duel[]): string {
       (a, b) => Number(b.status === 'offered') - Number(a.status === 'offered'),
     )
   if (!open.length) return ''
+  const left = `<span class="pill time">Ends in ${timeLeftText(msUntilNextDay())}</span>`
   const at = Math.max(
     0,
     open.findIndex(d => d.themId === shownId),
@@ -119,7 +130,7 @@ export function splashDuelsHTML(duels: readonly Duel[]): string {
           d.status === 'offered'
             ? '<span class="pill new">New</span>'
             : '<span class="pill on">On</span>'
-        }<span class="pill rec">${recordText(d.record)}</span></p><p>${line(d)}</p></div></div><div class="duelFoot">${
+        }<span class="pill rec">${recordText(d.record)}</span>${left}</p><p>${line(d)}</p></div></div><div class="duelFoot">${
           d.status === 'offered'
             ? `<div class="duelActs"><button type="button" data-from="${esc(d.themId)}" data-accept="1">Accept</button><button type="button" data-from="${esc(d.themId)}" data-accept="0">Decline</button></div>`
             : '<small>Play today’s cube to settle it</small>'
