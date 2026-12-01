@@ -13,12 +13,32 @@
 .duelsSplash{width:100%;max-width:calc(100% - 28px);box-sizing:border-box;padding:10px 14px;border:1px solid var(--edge);border-left:3px solid var(--beni);border-radius:var(--r);background:var(--slate);font-size:14px}
 .duelsSplash{display:grid;gap:12px}
 .duelsSplash p{margin:0}
-.duelOffer{display:grid;gap:8px}
+.duelOffer{display:grid;gap:10px}
+.duelOffer[hidden]{display:none}
+.duelHead{display:flex;align-items:center;gap:12px}
+.duelHead p{font-size:16px;line-height:1.35}
+.duelHead>div{min-width:0}
+.duelPills{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 4px!important}
+.pill{display:inline-flex;align-items:center;min-height:20px;padding:0 8px;border-radius:999px;font:700 11px var(--code);letter-spacing:.06em;white-space:nowrap}
+.pill.new{background:var(--beni);color:var(--sumi);text-transform:uppercase}
+.pill.on{box-shadow:inset 0 0 0 1.5px currentColor;text-transform:uppercase}
+.pill.rec{background:var(--tile);color:var(--washi);font-weight:500;letter-spacing:0}
+.duelFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.duelNav{display:flex;align-items:center;gap:4px;margin-left:auto}
+.duelStep{min-width:40px;min-height:40px;padding:0;font-size:20px;line-height:1}
+.duelOf{min-width:6ch;text-align:center;font:500 12px var(--code);font-variant-numeric:tabular-nums}
+.duelIcon{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--beni);color:var(--sumi)}
 .duelOffer small{font-family:var(--code);font-size:12px;color:var(--lead)}
 .duelActs{display:flex;gap:8px}
 .duelActs button{min-height:40px;padding:0 16px}
 /* on the paper cover, like the event and preview lines */
-.cv .duelsSplash{max-width:none;background:rgba(255,255,255,.55);border:1px solid var(--c-ink);border-left:3px solid var(--beni);color:var(--c-ink);text-align:left}
+/* a challenge waiting on you stands out from the other lines: a heavier frame, a red band and an icon */
+.cv .duelsSplash{--c-red:#b8423f;max-width:none;background:var(--c-paper);border:2px solid var(--c-ink);border-left:8px solid var(--c-red);color:var(--c-ink);text-align:left;box-shadow:0 3px 0 var(--c-ink)}
+.cv .pill.new{background:var(--c-red);color:var(--c-paper)}
+.cv .pill.rec{background:color-mix(in srgb,var(--c-ink) 9%,transparent);color:var(--c-ink)}
+.cv .duelStep{background:transparent;color:var(--c-ink);border:1px solid var(--c-ink);border-radius:8px}
+.cv .duelHead p{text-wrap:pretty}
+.cv .duelIcon{background:var(--c-red);color:var(--c-paper)}
 .cv .duelActs button{background:transparent;color:var(--c-ink);border-color:var(--c-ink)}
 .cv .duelActs button[data-accept="1"]{background:var(--c-ink);color:var(--c-paper)}
 .cv .duelOffer small{color:var(--c-lead)}
