@@ -1336,6 +1336,37 @@ test('challenges explain what is wrong', async () => {
   assert.equal((await post(Endpoint.Challenge, {name: 'bob'})).status, 401)
 })
 
+test('the challenge comment says when it ends', async () => {
+  await playDay(0, run())
+  await post(Endpoint.Challenge, {name: 'bob'})
+  assert.match(
+    comments[0]?.[1] ?? '',
+    /It ends at midnight Pacific time, in 20h\.$/,
+  )
+})
+
+test('no new challenges in the last hour before midnight Pacific', async () => {
+  await playDay(0, run())
+  // 23:30 Pacific on 14 November
+  now = new Date('2026-11-15T07:30:00Z')
+  const late = await post<ErrorRsp>(Endpoint.Challenge, {name: 'bob'})
+  assert.equal(late.status, 409)
+  assert.match(late.body.error, /an hour before midnight/)
+  assert.equal(comments.length, 0)
+})
+
+test('giving up leaves nothing to challenge with', async () => {
+  await post<StartRsp>(Endpoint.Start, {tier: 1})
+  later(60)
+  const day = now.toISOString().slice(0, 10)
+  await post(Endpoint.Score, {day, tier: 1, stats: run(), forfeit: true})
+  assert.equal((await get<DailyRsp>(Endpoint.Daily)).body.my.forfeit, true)
+  const gaveUp = await post<ErrorRsp>(Endpoint.Challenge, {name: 'bob'})
+  assert.equal(gaveUp.status, 409)
+  assert.match(gaveUp.body.error, /gave up/)
+  assert.equal(comments.length, 0)
+})
+
 test('a crew: start one, invite by name, join, and scores add up', async () => {
   const rude = await post<ErrorRsp>(Endpoint.CrewCreate, {name: 'Sh1t Kickers'})
   assert.equal(rude.status, 400)

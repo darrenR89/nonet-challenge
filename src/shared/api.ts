@@ -79,6 +79,8 @@ export type MyDay = {
   retries: number
   /** True once they've posted today's result as a comment. */
   commented?: boolean
+  /** True if they gave up today's cube: their 0 can't be used to challenge anyone. */
+  forfeit?: boolean
 }
 
 /** A retry restarts today's cube once; the finished total is multiplied by this. */

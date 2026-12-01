@@ -217,9 +217,9 @@ function wireDnRows(el){el.querySelectorAll('.dn-go').forEach(b=>b.onclick=()=>{
 function renderDone(){const el=$('spDone'),done=online&&D&&D.my.score!==undefined&&!firstTimer();el.hidden=!done;$('splash').classList.toggle('is-done',!!done);if(!done)return;
   const me=D.boards.day.me,st=D.streak,ev=D.event,mine=ev&&ev.teams.find(t=>t.team.id===ev.myTeam);
   const side=(me?`<span class="dn-rank">#${me.rank} today</span>`:'')+(st&&st.current?`<span class="dn-streak">${st.current}-day streak</span>`:'')+(D.my.starsWon?`<span class="dn-streak">${'★'.repeat(D.my.starsWon)}</span>`:'');
-  const sent=(D.duels||[]).filter(d=>d.sent).length;
+  const sent=(D.duels||[]).filter(d=>d.sent).length,duelBox=duelsHTML(D.duels||[],!D.my.forfeit);
   el.innerHTML=`<div class="dn-res"><div class="dn-main"><p class="dn-cap">Your cube today</p><p class="dn-score"><b>${num(D.my.score)}</b> points</p></div>${side?`<div class="dn-side">${side}</div>`:''}</div>
-    <div class="dn-acts">${resultRow()}${dnRow('challenge','Challenge someone',sent?`${sent} sent today`:`Dare them to beat ${num(D.my.score)}`,duelsHTML(D.duels||[],true))}
+    <div class="dn-acts">${resultRow()}${duelBox?dnRow('challenge','Challenge someone',sent?`${sent} sent today`:`Dare them to beat ${num(D.my.score)}`,duelBox):''}
     ${ev&&ev.teams.length?dnRow('team','Team challenge',`${esc(ev.event.title)} · ${mine?`you're ${esc(mine.team.name)}, #${mine.rank}`:'pick a side'}`,`<div class="event">${eventHTML(ev)}</div>`):''}
     ${D.crew?dnRow('crew',crewTitle(D.crew),crewSummary(D.crew),crewPanelHTML(D.crew)):''}
     ${dnLink('boards','Leaderboards',me?`You're #${me.rank} today`:'Today and this week')}</div>
@@ -329,7 +329,7 @@ function askRetry(){
   ask('Retry today\'s cube?',`<p>You start again from the turned cube, with the clock reset. Today's total is <b>×${RETRY_MULT}</b>. You get one retry a day.</p>`,
     [['Keep playing'],[`Retry (×${RETRY_MULT})`,doRetry,'primary']])}
 function giveUp(){gaveUp=true;paused=false;if(splashUp)hideSplash();journey.interaction('give_up');
-  if(online&&daily&&!sent){sent=true;clearRun();void sendScore({day:today,tier:P.tier,forfeit:true,stats:runStats()},journey.id()).then(r=>{journey.endedByServer();if(r&&D){D.my={...D.my,tier:P.tier,score:r.total,starsWon:0};D.streak=r.streak;D.boards=r.boards;splashTwist();renderSplashExtras()}})}
+  if(online&&daily&&!sent){sent=true;clearRun();void sendScore({day:today,tier:P.tier,forfeit:true,stats:runStats()},journey.id()).then(r=>{journey.endedByServer();if(r&&D){D.my={...D.my,tier:P.tier,score:r.total,starsWon:0,forfeit:true};D.streak=r.streak;D.boards=r.boards;splashTwist();renderSplashExtras()}})}
   else journey.end(false,false,0);
   vals=P.sol.slice();locked=P.given.map(Boolean);sel=-1;stage=3;$('banner').hidden=true;$('results').hidden=true;render();updateStatus();updateRunButtons()}
 function askGiveUp(){if(!P||stage===3)return;
@@ -610,7 +610,7 @@ function renderEndCard(){const s=runScore;if(!s||flying)return;const r=lastScore
   const tabs=[['points','Points'],...(r?[['boards','Boards']]:[]),...(D&&D.event?[['event',esc(D.event.event.title)]]:[])];
   const panel=t=>t==='points'?pointsTable(s,pen):t==='boards'?boardsHTML(r):t==='event'?`<div class="event">${eventHTML(D.event)}</div>`:'';
   el.innerHTML=`${resHead(total,fmt(t1+t2),scored&&me?me.rank:0,s.name,pen,r?r.boards.day.players:0)}
-  ${rank}${streak}${scored?duelsHTML(D&&D.duels||[],!!r):''}${guest&&daily&&!tkUsed?'':more}${pv}
+  ${rank}${streak}${scored?duelsHTML(D&&D.duels||[],!!r&&!(D&&D.my.forfeit)):''}${guest&&daily&&!tkUsed?'':more}${pv}
   <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button role="tab" data-tab="${k}" aria-selected="${endTab===k}">${l}</button>`).join('')}</div>
   <div class="tabpanel" id="eTab"${endTab?'':' hidden'}>${endTab?panel(endTab):''}</div>`;
   el.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{endTab=endTab===b.dataset.tab?'':b.dataset.tab;if(endTab)journey.interaction('view_board',endTab);renderEndCard()});

@@ -67,7 +67,12 @@ import {
   QUIET_DAYS,
   seatText,
 } from '../shared/crew.ts'
-import {challengeText, cleanName, MAX_CHALLENGES} from '../shared/duel.ts'
+import {
+  challengesOpen,
+  challengeText,
+  cleanName,
+  MAX_CHALLENGES,
+} from '../shared/duel.ts'
 import {isOffensive} from '../shared/names.ts'
 import {checkLog} from '../shared/replay.ts'
 import {resultCommentText} from '../shared/result.ts'
@@ -77,6 +82,7 @@ import {
   lastClosedWeek,
   levelOf,
   maxTurns,
+  msUntilNextDay,
   type RunStats,
   scoreRun,
   shortDate,
@@ -98,6 +104,7 @@ import {
   getMyDay,
   getStreak,
   lockTier,
+  markForfeit,
   markScored,
   namesOf,
   noteRunTime,
@@ -726,6 +733,7 @@ async function routeScore(
   if (req.forfeit) {
     // giving up uses today's run: nothing on the boards, and no later run counts
     await markScored(day, uid, 0, 0)
+    await markForfeit(day, uid)
     await settleDuels(day, uid)
     await journey.end(journeyId, false, {win: false, score: 0})
     const fresh = await getDayRecord(day, uid)
@@ -877,9 +885,21 @@ async function scoreDemoRun(
 async function routeChallenge(req: ChallengeReq): Promise<ChallengeRsp> {
   const uid = await needUser()
   const day = today()
-  const score = (await getDayRecord(day, uid)).score
+  const rec = await getDayRecord(day, uid)
+  const score = rec.score
   if (score === undefined)
     throw new HttpError(409, "Finish today's cube first.")
+  if (rec.forfeit === '1')
+    throw new HttpError(
+      409,
+      "You gave up today's cube, so there's no score to beat. Challenge someone tomorrow.",
+    )
+  const msLeft = msUntilNextDay(clock.now())
+  if (!challengesOpen(msLeft))
+    throw new HttpError(
+      409,
+      "Challenges close an hour before midnight Pacific, so there's time to play. Send one tomorrow.",
+    )
   const name = cleanName(req.name)
   if (!name) throw new HttpError(400, "That isn't a Reddit username.")
   if (name.toLowerCase() === (context.username ?? '').toLowerCase())
@@ -914,6 +934,7 @@ async function routeChallenge(req: ChallengeReq): Promise<ChallengeRsp> {
           them.username,
           Number(score),
           cubeNumber(day),
+          msLeft,
         ),
       })
       .catch(err => console.warn(`challenge comment failed: ${err}`))

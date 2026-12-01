@@ -57,6 +57,7 @@ export async function getMyDay(day: string, uid: string): Promise<MyDay> {
     starsWon: num(h.stars),
     retries: Number(h.retries ?? 0),
     commented: h.commented === '1',
+    ...(h.forfeit === '1' ? {forfeit: true} : {}),
   }
 }
 
@@ -130,6 +131,11 @@ export async function markScored(
   if (!first) return false
   await redis.hSet(key, {stars: String(starsWon)})
   return true
+}
+
+/** Notes that the player gave up today's cube, so their 0 can't be used to challenge. */
+export async function markForfeit(day: string, uid: string): Promise<void> {
+  await redis.hSet(userDayKey(day, uid), {forfeit: '1'})
 }
 
 /** Keeps the counted run's solve time on the day record, for the result comment. */
