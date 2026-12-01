@@ -9,7 +9,7 @@
 .rp-kicker{font:500 10px var(--code);letter-spacing:.1em;text-transform:uppercase;color:var(--lead)}
 .rp-clock{font:500 26px var(--code);font-variant-numeric:tabular-nums;line-height:1.1}
 .rp-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font:11px var(--code);color:var(--lead);text-align:center}
-.rp-stats>div{background:color-mix(in srgb,var(--tile) 70%,transparent);border-radius:7px;padding:3px 0 4px}
+.rp-stats>div{background:var(--card);box-shadow:inset 0 0 0 1px var(--card-edge);border-radius:7px;padding:3px 0 4px}
 .rp-stats b{display:block;font:500 17px/1.2 var(--code);color:var(--washi);font-variant-numeric:tabular-nums}
 .rp-stats .rp-miss b{color:var(--beni)}
 
@@ -51,11 +51,11 @@
 
 /* the end: the whole post turns solid yellow, spine and all, like a poster for the run. The wordmark,
    who played which day's cube, the score, Watch again or Play, then what Nonet is and where to play */
-.rp-end{position:absolute;inset:0;z-index:3;background:var(--yellow);color:#16130a;display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px 24px 20px;text-align:center}
+.rp-end{position:absolute;inset:0;z-index:3;background:var(--yellow);color:#16130a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px 24px 20px;text-align:center}
 .rp-end p{margin:0}
 /* the paper grain and print would dull the yellow: they step away while the end shows */
 body:has(.rp-end:not([hidden]))::after,body:has(.rp-end:not([hidden]))::before{display:none}
-.rp-endmark{width:min(300px,78%);height:auto;display:block;margin:auto 0 6px}
+.rp-endmark{width:min(300px,78%);height:auto;display:block;margin:0 0 6px}
 .rp-endwho{font:500 13px var(--code);letter-spacing:.02em}
 .rp-big{font:400 40px/1.1 var(--display)}
 .rp-endline{font:13px var(--code)}
@@ -65,10 +65,13 @@ body:has(.rp-end:not([hidden]))::after,body:has(.rp-end:not([hidden]))::before{d
 .rp-end button:hover{background:rgb(22 19 10 / .08)}
 .rp-end button#rpToday{background:#16130a;color:var(--yellow)}
 .rp-end button:focus-visible{outline-color:#16130a}
-/* what Nonet is, boxed at the foot of the poster */
-.rp-end .rp-pitch{margin-top:auto;width:100%;max-width:440px;font:13px/1.45 var(--code);border:2px solid #16130a;border-radius:8px;padding:10px 14px}
+/* what Nonet is, boxed at the foot of the poster. It sits out of the flow, so the run above is
+   centred on the whole post rather than on the space left over above the box */
+.rp-end .rp-pitch{position:absolute;left:24px;right:24px;bottom:20px;margin:0 auto;max-width:440px;font:13px/1.45 var(--code);border:2px solid #16130a;border-radius:8px;padding:10px 14px}
 .rp-pitch b{font-weight:700}
 @media (max-height:440px){.rp-endmark{width:200px}.rp-big{font-size:30px}.rp-end{gap:8px}}
+/* too short to keep the box clear of a centred run: back into the flow, under it */
+@media (max-height:380px){.rp-endmark{margin-top:auto}.rp-end .rp-pitch{position:static;margin:auto 0 0;width:100%}}
 .rp-empty{margin:auto;color:var(--lead)}
 @media (prefers-reduced-motion:reduce){.rp-cube{transition:none}.rp-st.flash,.rp-st.pop,.rp-st.wrong{animation:none}}
 

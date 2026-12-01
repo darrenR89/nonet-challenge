@@ -214,7 +214,7 @@
 .cv-title .cv-stats div{text-align:left;padding:0 0 0 12px;border-left:1px solid var(--c-ink)}
 .cv-title .cv-stats div:first-child{padding:0;border-left:0}
 .cv-title .cv-stats div:last-child:not(:first-child){text-align:right}
-.cv-title .cv-first{text-align:left}
+.cv-title .cv-first{text-align:center}
 .cv-title #missed{text-align:center}
 
 /* today done: how you did, then what next, each opening in place */
