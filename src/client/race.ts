@@ -208,15 +208,19 @@ function emptyBoard(
   for (const el of wr.children) (el as HTMLElement).hidden = true
   const open = $('wrOpen')
   open.hidden = false
-  // the home card's cube: six faces of nine loose squares, with the one yellow square in the
-  // middle of a side face
+  // six faces of nine squares. Dark is the home card's cube, with its one yellow square in the
+  // middle of a side face (y); light is a solid cube with a few yellow squares, as if someone has
+  // started (yl)
   const faces = ['ft', 'bk', 'rt', 'lt', 'tp', 'bm']
     .map(
-      f =>
-        `<div class="wo-face ${f}">${Array.from(
-          {length: 9},
-          (_, c) => `<i${f === 'rt' && c === 4 ? ' class="y"' : ''}></i>`,
-        ).join('')}</div>`,
+      (f, k) =>
+        `<div class="wo-face ${f}">${Array.from({length: 9}, (_, c) => {
+          const cls = [
+            f === 'rt' && c === 4 ? 'y' : '',
+            (c + k * 2) % 7 === 0 ? 'yl' : '',
+          ].filter(Boolean)
+          return `<i${cls.length ? ` class="${cls.join(' ')}"` : ''}></i>`
+        }).join('')}</div>`,
     )
     .join('')
   $('woCube').innerHTML = `<div class="wo-spin">${faces}</div>`

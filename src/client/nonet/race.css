@@ -46,8 +46,7 @@
 .wo-cube{--s:84px;width:var(--s);height:var(--s);perspective:600px;margin-bottom:24px}
 .wo-spin{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(-24deg) rotateY(-38deg);animation:wo-turn 14s linear infinite}
 .wo-face{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8%;padding:4%;backface-visibility:hidden}
-/* the home card's cube, cell for cell: loose squares, lit from the top. Dark: washi squares on
-   black, as the card opens. Light: ink squares on paper, as they turn when the black lifts. */
+/* dark: the home card's cube, cell for cell: loose washi squares on black, lit from the top */
 .wo-face i{border-radius:16%;background:#eceae3}
 .wo-face.lt i,.wo-face.bk i{background:#b4b3ad}
 .wo-face.rt i,.wo-face.ft i{background:#7d8089}
@@ -61,11 +60,14 @@
 .wo-face.bm{transform:rotateX(-90deg) translateZ(calc(var(--s) / 2))}
 @keyframes wo-turn{to{transform:rotateX(-24deg) rotateY(322deg)}}
 @media (prefers-reduced-motion:reduce){.wo-spin{animation:none}}
+/* light: a solid ink cube with cream squares and a few yellow ones */
 @media (prefers-color-scheme:light){
-  .wo-face i{background:#23252b}
-  .wo-face.lt i,.wo-face.bk i{background:#3b3e47}
-  .wo-face.rt i,.wo-face.ft i{background:#4b4f58}
-  .wo-face i.y{background:var(--yellow)}
+  .wo-face{gap:3px;padding:3px;background:#23252b;border-radius:6px}
+  .wo-face i{border-radius:3px;background:var(--cell-top)}
+  .wo-face.rt i,.wo-face.lt i{background:var(--cell-right)}
+  .wo-face.tp i,.wo-face.bm i{background:var(--cell-left)}
+  .wo-face i.y{background:var(--cell-right)}
+  .wo-face i.yl{background:var(--yellow)}
 }
 .wo-kicker{margin:0;font:500 11px var(--code);letter-spacing:.12em;text-transform:uppercase;color:var(--lead)}
 .wo-title{margin:0;font:400 clamp(30px,8.5vw,52px)/1.05 var(--display);text-wrap:balance}
