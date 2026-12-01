@@ -682,14 +682,27 @@ function journeyIdOf(reqMsg: IncomingMessage): string | undefined {
   return typeof h === 'string' && h ? h : undefined
 }
 
+/** How long after midnight Pacific a run of the day before can still be sent. */
+const LATE_GRACE_MS = 60 * 60 * 1000
+
+/**
+ * The day a run counts for: today, or yesterday when it is sent within an hour of midnight, so a
+ * run started at 11:55 PM still counts for the cube it was played on.
+ */
+function scoreDay(sent: string): string {
+  const day = today()
+  if (sent === day) return day
+  const graceDay = dayKey(new Date(clock.now().getTime() - LATE_GRACE_MS))
+  if (sent === addDays(day, -1) && sent === graceDay) return sent
+  throw new HttpError(409, "That was yesterday's cube. Today's is ready.")
+}
+
 async function routeScore(
   req: ScoreReq,
   journeyId: string | undefined,
 ): Promise<ScoreRsp> {
   const uid = await needUser()
-  const day = today()
-  if (req.day !== day)
-    throw new HttpError(409, "That was yesterday's cube. Today's is ready.")
+  const day = scoreDay(req.day)
   if (onDemoDaily() || (await asNewSince(uid)))
     return scoreDemoRun(req, uid, day)
   let rec = await getDayRecord(day, uid)
@@ -736,15 +749,20 @@ async function routeScore(
   const puzzle = await dayPuzzle(day, tier)
   const elapsed = (clock.now().getTime() - Number(rec.started ?? 0)) / 1000
   const stats = checkStats(req.stats, blanksOf(puzzle), elapsed)
+  // only a run whose move log replays to these numbers reaches the boards, the streak and flair
+  const log = req.log
+  const bad = log ? checkLog(puzzle, stats, log) : 'missing'
+  if (bad || !log) {
+    console.warn(`score refused for ${uid} on ${day}: move log ${bad}`)
+    throw new HttpError(
+      422,
+      "This run couldn't be checked, so it can't go on the boards.",
+    )
+  }
   const breakdown = scoreRun(level, tier, stats)
   const total = Math.round(breakdown.total * penalty)
 
   const counted = await markScored(day, uid, total, stats.starsWon)
-  // a log that doesn't match the run is dropped; the run still counts, it just can't be replayed
-  const log =
-    counted && req.log && checkLog(puzzle, stats, req.log) === undefined
-      ? req.log
-      : undefined
   const event = await activeEvent(day)
   let streak: Streak
   let dayStats: DayStats
@@ -761,7 +779,7 @@ async function routeScore(
       stars: stats.starsWon,
       wrong: stats.wrong,
     }
-    if (log) await saveRunLog(day, uid, {...run, log})
+    await saveRunLog(day, uid, {...run, log})
     await noteSolve(day, uid, run)
     await flairSolve(day, uid, streak)
     dayStats = await addSolve(day, stats.t1 + stats.t2, tier, total)
@@ -1506,6 +1524,31 @@ async function claim(what: string, id: string): Promise<boolean> {
   return (await redis.hSetNX(`once:${what}`, id, '1')) === 1
 }
 
+/** Gives a claim back after the job failed, so the next run tries again. */
+async function unclaim(what: string, id: string): Promise<void> {
+  await redis.hDel(`once:${what}`, [id])
+}
+
+/**
+ * Runs a once-only job. A job that throws gives its claim back and is logged, so the next cron
+ * run tries again. True when the job has run, now or before.
+ */
+async function runOnce(
+  what: string,
+  id: string,
+  job: () => Promise<unknown>,
+): Promise<boolean> {
+  if (!(await claim(what, id))) return true
+  try {
+    await job()
+    return true
+  } catch (err) {
+    await unclaim(what, id)
+    console.warn(`${what} ${id} failed: ${err}`)
+    return false
+  }
+}
+
 async function routeMenuNewPost(): Promise<UiResponse> {
   const day = today()
   await ensureDay(day)
@@ -1775,24 +1818,41 @@ export async function runDaily(): Promise<void> {
       console.warn(`flair failed: ${err}`),
     )
   const auto = await setting('autoPost')
-  if (auto && (await claim('post', day)))
-    await notifyNewCube(day, await postDaily(day))
+  if (auto && (await claim('post', day))) {
+    // a failed post gives the claim back, so the second cron run an hour later tries again
+    const made = await postDaily(day).catch(async err => {
+      await unclaim('post', day)
+      console.warn(`daily post failed: ${err}`)
+      return undefined
+    })
+    if (made)
+      await notifyNewCube(day, made).catch(err =>
+        console.warn(`notify failed: ${err}`),
+      )
+  }
   const yesterday = addDays(day, -1)
   const lastWeek = weekKey(yesterday)
-  if (weekday(day) === 1 && (await claim('week', lastWeek))) {
-    await saveWeek(lastWeek, addDays(day, -7))
-    if (auto) await postWeekResults(lastWeek, addDays(day, -7), true)
-    if (auto && (await setting('playPost')))
-      await postPlayOfWeek(lastWeek).catch(err =>
-        console.warn(`play of the week failed: ${err}`),
+  // each Monday job has its own claim, so one failure doesn't stop the others, and the second
+  // cron run retries only what failed
+  if (weekday(day) === 1) {
+    const from = addDays(day, -7)
+    const saved = await runOnce('week', lastWeek, () =>
+      saveWeek(lastWeek, from),
+    )
+    if (saved && auto) {
+      await runOnce('weekPost', lastWeek, () =>
+        postWeekResults(lastWeek, from, true),
       )
-    await writeWiki(day).catch(err => console.warn(`wiki failed: ${err}`))
+      if (await setting('playPost'))
+        await runOnce('playPost', lastWeek, () => postPlayOfWeek(lastWeek))
+    }
+    await runOnce('wiki', day, () => writeWiki(day))
   }
   if (!auto) return
   if (!eventsSwitch.on) return
   for (const e of await listEvents())
-    if (e.end === yesterday && (await claim('event', e.id)))
-      await postEventResults(e)
+    if (e.end === yesterday)
+      await runOnce('event', e.id, () => postEventResults(e))
 }
 
 // ---------- moderator tools ----------

@@ -8,6 +8,8 @@
   --yellow:#f5c12e; --on-yellow:#16130a; --ai:#8fb0ff; --beni:#f08a8a; --gold:#f5c12e; --pencil:#a5a9b2;
   --body-ink:#0b0c0e; --cell-top:#3b3e47; --cell-right:#30333b; --cell-left:#272a31;
   --spine-ink:#23252b;
+  /* the call-out boxes and counts */
+  --card:color-mix(in srgb,var(--tile) 80%,transparent); --card-edge:transparent;
   --display:"DotGothic16","M PLUS 1 Code",ui-monospace,monospace;
   --body:"IBM Plex Sans JP",system-ui,sans-serif;
   --code:"M PLUS 1 Code",ui-monospace,"SFMono-Regular",monospace;
@@ -15,24 +17,28 @@
   color-scheme:dark;
 }
 @media (prefers-color-scheme:light){:root{
-  --sumi:#f3f2ec; --slate:#e6e4dc; --tile:#e9e7df; --edge:#cfccc2; --washi:#23252b; --lead:#5b5f69;
+  --sumi:#f3f2ec; --slate:#e6e4dc; --tile:#e9e7df; --edge:#cfccc2; --washi:#1d1f24; --lead:#4b4f58;
   --ai:#3d5fb8; --beni:#b8423f; --gold:#8a6400; --pencil:#4b4f58;
   --body-ink:#23252b; --cell-top:#f6f5f0; --cell-right:#e4e2da; --cell-left:#d6d3c9;
+  /* near-white cards with a hairline, so their type stands off the paper */
+  --card:rgb(255 255 255 / .72); --card-edge:rgb(35 37 43 / .16);
   color-scheme:light}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 /* no scrolling in the feed (Reddit's rule for posts): the post fits its 512px height */
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--sumi);color:var(--washi);font:14px/1.5 var(--body)}
-/* paper grain over everything, as in the game */
-body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;opacity:.4;mix-blend-mode:overlay;
+/* paper grain on the table, under the post's content: laid over everything it dimmed the spine,
+   the bars and the type like a film of grey */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.4;mix-blend-mode:overlay;
   background:url(/brand/paper-overlay.webp) 0 0/540px 540px}
 @media (prefers-color-scheme:light){
-  body{background:#e9ece9 url(/brand/paper.jpg) center/cover}
-  body::after{opacity:.25;mix-blend-mode:multiply}
+  /* the paper with a wash of white over it, so it reads as paper and not grey card */
+  body{background:linear-gradient(rgb(255 255 255 / .38),rgb(255 255 255 / .38)),#eef0ec url(/brand/paper.jpg) center/cover}
+  body::after{opacity:.18;mix-blend-mode:multiply}
   /* the game's faint print, off to the right here (the daily card has it on the left) */
   body::before{content:"";position:fixed;z-index:0;pointer-events:none;right:-18vw;bottom:-8vh;height:104vh;aspect-ratio:1000/1342;
-    background:url(/brand/harunobu-line.jpg) center/contain no-repeat;mix-blend-mode:multiply;opacity:.12}
+    background:url(/brand/harunobu-line.jpg) center/contain no-repeat;mix-blend-mode:multiply;opacity:.1}
 }
 
 /* the page: the spine, then the post's own content */

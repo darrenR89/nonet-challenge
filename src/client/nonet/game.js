@@ -3,7 +3,7 @@ import {F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ri
 import './style.css';
 import {makeTransitions} from './transitions.js';
 import {makeRoom} from './room.js';
-import {getDaily,startDay,sendScore,joinTeam,useRetry,setNotify,setFeature,joinSub,postResult,lastError} from '../api.ts';
+import {getDaily,startDay,sendScore,joinTeam,useRetry,setNotify,setFeature,joinSub,postResult,lastError,lastStatus} from '../api.ts';
 import {resultCommentText} from '../../shared/result.ts';
 import {code as logCode} from '../../shared/replay.ts';
 import {journey} from '../journey.ts';
@@ -65,6 +65,20 @@ let guest=false,guestId=null;
 const PENDING='nonet-pending';
 const readPending=()=>{try{const v=JSON.parse(localStorage.getItem(PENDING)||'null');return v&&v.day===today?v:null}catch(e){return null}};
 const clearPending=()=>{try{localStorage.removeItem(PENDING)}catch(e){}};
+// a finished run that hasn't reached the server yet: kept until it lands, so a dropped connection doesn't lose it
+const UNSENT='nonet-unsent';
+const readUnsent=()=>{try{const v=JSON.parse(localStorage.getItem(UNSENT)||'null');return v&&v.day===today?v:null}catch(e){return null}};
+const keepUnsent=req=>{try{localStorage.setItem(UNSENT,JSON.stringify(req))}catch(e){}};
+const clearUnsent=()=>{try{localStorage.removeItem(UNSENT)}catch(e){}};
+// sends a run, trying twice more after a short wait when the server can't be reached or fails;
+// a refusal (4xx) is final. Returns the response, or null with lastError and lastStatus set
+async function sendWithRetry(req){
+  for(let i=0;i<3;i++){
+    if(i)await new Promise(r=>setTimeout(r,i===1?1500:4000));
+    const r=await sendScore(req,journey.id());
+    if(r)return r;
+    if(lastStatus>=400&&lastStatus<500&&lastStatus!==429)return null}
+  return null}
 let paused=false,pausedAt=0,retries=0,lastScore=null;
 let today=dayKey();
 let twistDay=null;
@@ -90,7 +104,7 @@ async function loadDaily(){
   if(r&&r.loggedIn){D=r;online=true;today=r.day;level=r.level??levelOf(today);twistDay=r.my.tier??null;retries=r.my.retries||0}
   else if(r){D=r;guest=true;online=false;today=r.day;level=r.level??levelOf(today);twistDay=offlineTwist()}
   else{online=false;level=levelOf(today);twistDay=offlineTwist()}
-  if(online)void claimPending(r);
+  if(online){void claimPending(r);void claimUnsent(r)}
   if(D&&D.asNew)asNewOnce(D.asNew);
   if(!tierAllowed(level,tier)&&tier!==PRACTICE)tier=Math.min(1,maxTurns(level));
   // a first visit starts on 0 turns, just the fill-in, so the first scored cube teaches one thing at a time
@@ -245,6 +259,7 @@ function notePracticed(){practicedNow=true;try{localStorage.setItem(PRACTICED,'1
 // demo mode: each time a mod turns it on, they start over as a new player, practice and all
 function asNewOnce(at){try{if(localStorage.getItem('nonet-as-new-at')!==String(at)){localStorage.removeItem(PRACTICED);localStorage.setItem('nonet-as-new-at',String(at))}}catch(e){}}
 function firstTimer(){return !practiced()&&twistDay===null&&!paused&&!(daily&&P)&&!(D&&(D.past||D.my&&D.my.score!==undefined||D.streak&&D.streak.played))}
+$('suInfo').onclick=()=>{journey.interaction('turns_info');explainTurns()};
 $('spSkip').onclick=()=>{notePracticed();journey.interaction('skip_practice');splashTwist();$('spPlay').click()};
 $('spPlay').onclick=()=>{
   if(tx.busy)return;if(firstTimer()){journey.interaction('first_practice');$('spPractice').click();return}if(D&&D.past&&!(daily&&P)){goToday();return}music.unlock();
@@ -297,11 +312,14 @@ let saveT=0;const saveSoon=()=>{clearTimeout(saveT);saveT=setTimeout(saveRun,400
 // ---------- retry and give up ----------
 // one retry a day on today's cube: it starts again from the turned cube, and the day's total is ×0.8
 // kicker: a small line over the title, like "Step 1 of 6" in the practice
-function ask(title,body,buttons,kicker){const m=$('modal');dnOpen=null;$('modalTitle').textContent=title;if(kicker)$('modalTitle').dataset.kicker=kicker;else delete $('modalTitle').dataset.kicker;$('modalTitle').classList.remove('vh');$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;
+// what to do when a modal is closed without one of its buttons (backdrop or Escape)
+let askDismiss=null;
+function closeAsk(){const m=$('modal');if(m.hidden)return;m.hidden=true;const d=askDismiss;askDismiss=null;if(d)d()}
+function ask(title,body,buttons,kicker,onDismiss){const m=$('modal');dnOpen=null;askDismiss=onDismiss||null;m.classList.remove('over-tx');$('modalTitle').textContent=title;if(kicker)$('modalTitle').dataset.kicker=kicker;else delete $('modalTitle').dataset.kicker;$('modalTitle').classList.remove('vh');$('modalBody').innerHTML=body;$('modalBody').scrollTop=0;
   $('modalActs').innerHTML='';buttons.forEach(([label,fn,cls])=>{const b=document.createElement('button');b.textContent=label;if(cls)b.className=cls;
-    b.onclick=e=>{m.hidden=true;if(fn)fn(e)};$('modalActs').appendChild(b)});m.hidden=false;$('modalActs').lastElementChild?.focus()}
-$('modal').addEventListener('click',e=>{if(e.target===$('modal'))$('modal').hidden=true});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)$('modal').hidden=true});
+    b.onclick=e=>{m.hidden=true;askDismiss=null;if(fn)fn(e)};$('modalActs').appendChild(b)});m.hidden=false;$('modalActs').lastElementChild?.focus()}
+$('modal').addEventListener('click',e=>{if(e.target===$('modal'))closeAsk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)closeAsk()});
 const canRetry=()=>online&&daily&&!sent&&retries===0&&stage<3;
 async function doRetry(){const r=await useRetry();if(!r){ask('Retry not available',`<p>${esc(lastError||'Could not reach the server.')}</p>`,[['OK']]);return}
   retries=r.retries;if(D)D.my.retries=retries;journey.interaction('retry');clearRun();restart();if(splashUp)hideSplash();updateRunButtons()}
@@ -338,6 +356,10 @@ function restart(){landCube();setLayout(P.layout||'mirror');alignMemo.clear();pa
 // Practice is a walkthrough: each step shows over the cube, OK closes it, and the thing to do glows.
 // Doing it brings up the next step. The wrong lock and the dashed squares are shown by the game itself
 // after OK, and then it fills in the cube until a quarter of the empty squares are left for the player.
+// how turns and the multiplier work: at the end of the practice, and behind "How turns work" on the setup screen
+const TURNS_EXPLAINED=`<ul class="turnsx"><li><b>0 turns:</b> the cube starts lined up. Just fill it in.</li><li><b>1 to 3 turns:</b> first dial the cube back in, the way you did in the practice, then fill it in.</li><li>Each turn adds to the <b>multiplier</b> on its button, and the multiplier counts for your whole score.</li><li>Dialling in also scores for using no extra turns, for speed, and for not using a suggested turn.</li></ul><p>You pick once a day, before you press Start.</p>`;
+// the setup screen sits in the transition layer, so this modal is raised above it
+function explainTurns(){ask('How turns work',`<div class="walkEnd"><p class="lead">More turns, more points, more to untangle.</p>${TURNS_EXPLAINED}</div>`,[['Got it',()=>$('suInfo').focus(),'primary']],'',()=>$('suInfo').focus());$('modal').classList.add('over-tx')}
 const WALK=[
   ['Step 1 of 6','Rotate','<p class="lead">The cube is one turn out of order.</p><ul><li><b>Red numbers</b> are out of place.</li><li>Tap the <b>pulsing arrow</b> to rotate that line the way it points and realign the puzzle.</li></ul>'],
   ['Step 2 of 6','Pick a square','<p class="lead">Lined up! Half the cube is filled in for you.</p><ul><li>Every face holds 1 to 9 once, and so does each line of nine across three faces.</li><li>Tap the <b>glowing square</b>: only one number fits there.</li></ul>'],
@@ -435,14 +457,16 @@ function finishStage2(){
   glideFrom=cubeBox();t2=nowSec();stage=3;sel=-1;clearRun();
   $('banner').hidden=true;updateRunButtons();
   // practice done: the same kind of modal as its steps, over the solved cube, a beat after the solve.
-  // Behind it, one button stays in case the modal is closed.
+  // One way out at a time: the button behind it shows only if the modal is closed without a choice.
+  // Misses cost nothing in practice, so they aren't counted here.
   if(isPrac()){journey.end(true,true,0);
     const back=()=>{tier=twistDay??Math.min(1,maxTurns(level));showSplash()},again=()=>{tier=PRACTICE;journey.start();newGame()};
-    $('results').hidden=false;$('results').innerHTML=`<button id="toEasy" class="primary">Back to today's cube</button>`;$('toEasy').onclick=back;
+    const showBack=()=>{if(!isPrac()||stage!==3||splashUp)return;$('results').hidden=false;$('results').innerHTML=`<button id="toEasy" class="primary">Back to today's cube</button>`;$('toEasy').onclick=back};
+    $('results').hidden=true;$('results').innerHTML='';
     const run=walkRun;
     setTimeout(()=>{if(run!==walkRun||!isPrac()||stage!==3||splashUp)return;
-      ask('Practice complete',`<div class="walkEnd"><p class="lead">You cleared the conflicts and filled the cube${wrong?`, with ${wrong} wrong lock${wrong===1?'':'s'}`:', with no wrong locks'}.</p><p>Today's cube works the same way, with fewer clues. Pick how many turns scramble it, or none and just fill it in.</p></div>`,
-        [['Practice again',again,'half'],["Today's cube",back,'primary half']],'Practice cube')},1200);
+      ask('Practice complete',`<div class="walkEnd"><p class="lead">You cleared the conflicts and filled the cube.</p><p>Today's cube works the same way, with fewer clues. Before you start, you pick how many turns scramble it:</p>${TURNS_EXPLAINED}</div>`,
+        [['Practice again',again,'half'],["Today's cube",back,'primary half']],'Practice cube',showBack)},1200);
     return}
   runScore=score();lastScore=null;
   if(!daily||tkUsed)journey.end(true,true,daily?0:runScore.total);
@@ -537,6 +561,16 @@ function signupHTML(total){
     <button id="eSignup" class="primary">Save my score</button>
     <p class="meta">Sign up or log in with Reddit. It's free, and your score waits on this device until midnight Pacific.</p></div>`}
 // after signing up the page reloads logged in: a run finished as a guest today is sent as this player's
+// a run finished on this device that never reached the server: sent now, and shown once it lands
+async function claimUnsent(r){const u=readUnsent();if(!u)return;
+  if(r.my.score!==undefined||r.my.tier!==u.tier){clearUnsent();return}
+  const s=await sendWithRetry(u);
+  if(!s){if(lastStatus>=400&&lastStatus<500&&lastStatus!==429)clearUnsent();return}
+  clearUnsent();
+  D.my={...D.my,tier:u.tier,score:s.total,starsWon:u.stats.starsWon};D.streak=s.streak;D.boards=s.boards;D.stats=s.stats;D.preview=s.preview;D.duels=s.duels;D.crew=s.crew;
+  renderSplashExtras();splashTwist();
+  const me=s.boards.day.me;
+  ask('Score sent',`<p>Your run from earlier reached the server: <b>${num(s.total)} points</b>${me?` · #${me.rank} of ${num(s.boards.day.players)} today`:''}.</p>`,[['Done',null,'primary']])}
 async function claimPending(r){const p=readPending();if(!p)return;
   if(r.my.tier!==undefined||r.my.score!==undefined){clearPending();return}
   const s=await sendScore({day:p.day,tier:p.tier,stats:p.stats,log:p.log,guest:p.guest},journey.id());clearPending();
@@ -561,7 +595,7 @@ function renderEndCard(){const s=runScore;if(!s||flying)return;const r=lastScore
   let rank='';
   if(guest&&daily&&!tkUsed)rank=signupHTML(total);
   else if(!scored)rank=`<p class="why">${tkUsed?'Test tools were used, so this run is not sent.':online?"Unscored cube: only today's cube counts.":'Unscored: log in to Reddit to play for points.'}</p>`;
-  else if(!r)rank=`<p class="why" id="srvMsg">Sending your score…</p>`;
+  else if(!r)rank=sendFail?`<p class="why" id="srvMsg" role="status">${canResend?'Not sent yet':'Not counted'}: ${esc(sendFail)}${canResend?' Your run is saved on this device.':''}</p>${canResend?'<p class="acts"><button id="eResend" class="primary">Send again</button></p>':''}`:`<p class="why" id="srvMsg" role="status">Sending your score…</p>`;
   else if(!r.counted)rank=`<p class="why">Today already counted: your first finished run, ${num(r.total)} points.</p>`;
   else{const bits=[r.boards.day.players>1&&r.beatPct>0?`Better than <b>${r.beatPct}%</b> of today's players`:'',duelRank().replace(/^ · /,''),r.boards.week.me&&r.boards.week.me.rank<=9?'In this week\'s top nine':''].filter(Boolean);
     rank=bits.length?`<p class="rank">${bits.join(' · ')}</p>`:''}
@@ -585,6 +619,7 @@ function renderEndCard(){const s=runScore;if(!s||flying)return;const r=lastScore
   if($('eClose'))$('eClose').onclick=()=>{el.hidden=true;$('showRes').hidden=false;landCube()};
   if($('eComment'))$('eComment').onclick=()=>void openShare(s,total,scored&&me?me.rank:0);
   if($('ePost'))$('ePost').onclick=()=>askPost(total,me,r.boards.day.players);
+  if($('eResend'))$('eResend').onclick=()=>{const u=readUnsent();if(!u)return;sendFail='';renderEndCard();void deliverRun(u)};
   // the crew box opens under What next: start one, or see who has played
   if($('eCrew'))$('eCrew').onclick=()=>{crewOpen=!crewOpen;if(crewOpen)journey.interaction('end_crew');renderEndCard()};
   if($('eCrewBox'))wireCrew($('eCrewBox'),crewChanged);
@@ -666,9 +701,19 @@ async function submitRun(){
     journey.interaction('guest_finish');renderEndCard();return}
   if(sent){lastScore=null;if(D&&D.my.score!==undefined)lastScore={counted:false,total:D.my.score,boards:D.boards,beatPct:0};renderEndCard();return}
   sent=true;
-  const r=await sendScore({day:today,tier:P.tier,stats:runStats(),log:moveLog},journey.id());
+  const req={day:today,tier:P.tier,stats:runStats(),log:moveLog};
+  keepUnsent(req);
+  await deliverRun(req);
+}
+// the end card's line while a run is on its way, or why it didn't arrive
+let sendFail='',canResend=false;
+async function deliverRun(req){
+  sendFail='';canResend=false;
+  const r=await sendWithRetry(req);
   journey.endedByServer();
-  if(!r){const m=$('srvMsg');if(m)m.textContent=`Not counted: ${lastError||'could not reach the server'}`;return}
+  if(!r){canResend=!(lastStatus>=400&&lastStatus<500&&lastStatus!==429);if(!canResend)clearUnsent();
+    sendFail=lastError||'could not reach the server.';renderEndCard();return}
+  clearUnsent();
   lastScore=r;
   if(D){D.my={...D.my,tier:P.tier,score:r.total,starsWon:starWon.size};D.streak=r.streak;D.boards=r.boards;D.event=r.event;D.preview=r.preview;D.stats=r.stats;D.duels=r.duels;D.crew=r.crew;renderSplashExtras();splashTwist()}
   renderEndCard();

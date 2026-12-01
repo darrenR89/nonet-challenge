@@ -250,6 +250,8 @@ button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 
 /* ---------- dialog ---------- */
 .modal{position:fixed;inset:0;z-index:60;background:rgba(10,11,13,.72);display:grid;place-items:center;padding:16px}
+/* over the setup screen, which sits in the transition layer */
+.modal.over-tx{z-index:90}
 .modal .card{width:min(420px,100%);max-height:calc(100% - 32px);overflow:hidden;box-sizing:border-box;background:var(--slate);border:1px solid var(--edge);border-radius:calc(var(--r) + 4px);padding:18px 16px;display:flex;flex-direction:column;gap:12px}
 /* the title and buttons stay put; only the body scrolls */
 .modal .card>*{flex:none}

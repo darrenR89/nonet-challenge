@@ -219,6 +219,10 @@ const SCREENS = [
         '#splash:not([hidden]) #spDone:not([hidden])',
         {timeout: 15000},
       )
+      // the server only boards a run whose move log replays to its stats
+      const why = await page.evaluate(() => globalThis.__logCheck)
+      if (why !== 'ok')
+        throw Error(`the run's move log failed the server check: ${why}`)
       await page.waitForTimeout(4000)
       await page.locator('[data-dn="result"]').click()
       await modal(page)

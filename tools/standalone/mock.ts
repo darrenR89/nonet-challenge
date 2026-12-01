@@ -5,6 +5,7 @@
 // State lives in localStorage, so it's per viewer and per browser.
 import {type Duel, duelResult, MAX_CHALLENGES, cleanName} from '../../src/shared/duel.ts'
 import {makeDay} from '../../src/shared/model.js'
+import {checkLog} from '../../src/shared/replay.ts'
 import {
   addDays,
   dayKey,
@@ -32,7 +33,7 @@ type Store = {
   notify: boolean
   /** Challenges sent, by day. */
   sent?: Record<string, string[]>
-  /** Your answer to the day's sample challenge. */
+  /** Your answers to the day's sample challenges, by day (quietfox) or day:name. */
   answered?: Record<string, boolean>
   /** The sample crew: days its result was posted, nudges sent, and whether mossy's seat was opened. */
   crewPosted?: Record<string, boolean>
@@ -220,13 +221,25 @@ const cubeNo = dayOfYear
 // challenges: one rival has challenged you today; rivals you challenge answer at once
 // with their score from the field, and anyone else stays pending
 const CHALLENGER = 'quietfox'
+// the prototype can show a busy day: nonet-challengers in localStorage (2 to 4) adds more rivals
+// who challenged you, to see how several offers stack on the start screen
+const EXTRA = ['kaisen', 'mochi_math', 'hanafuda']
+const challengers = (): string[] => {
+  let n = 1
+  try {
+    n = Math.min(4, Math.max(1, Number(localStorage.getItem('nonet-challengers')) || 1))
+  } catch {}
+  return [CHALLENGER, ...EXTRA.slice(0, n - 1)]
+}
+// quietfox's answer keeps its old key, so saved prototype state still reads the same
+const answerKey = (day: string, them: string) => (them === CHALLENGER ? day : `${day}:${them}`)
 function duels(day: string, s: Store): Duel[] {
   const field = new Map(rivalsOn(day).map(x => [x.name, x.score]))
   const mine = s.days[day]?.score
   const one = (them: string, sent: boolean): Duel => {
     const theirs = field.get(them)
     // rivals you challenge accept at once; the sample challenge waits for your answer
-    const ans = s.answered?.[day]
+    const ans = s.answered?.[answerKey(day, them)]
     const status: Duel['status'] = sent
       ? theirs === undefined ? 'offered' : 'accepted'
       : ans === undefined ? (mine === undefined ? 'offered' : 'lapsed') : ans ? 'accepted' : 'declined'
@@ -237,7 +250,7 @@ function duels(day: string, s: Store): Duel[] {
     if (result === 'tied') past.tied++
     return {day, them, themId: `t2_${them}`, sent, mine, theirs, status, result, record: past}
   }
-  return [one(CHALLENGER, false), ...(s.sent?.[day] ?? []).map(n => one(n, true))]
+  return [...challengers().map(n => one(n, false)), ...(s.sent?.[day] ?? []).map(n => one(n, true))]
 }
 
 const json = (body: unknown, status = 200): Response =>
@@ -389,6 +402,13 @@ async function route(path: string, body: Record<string, unknown>): Promise<Respo
       const blanks = cube(day).tiers[tier]!.given.filter(v => !v).length
       const pen = rec.retries ? 0.8 : 1
       const breakdown = scoreRun(levelOf(day), tier, {...st, blanks})
+      // the real server only boards a run whose move log replays to these stats; the sweep reads
+      // this to catch a game change that would make real runs fail that check
+      if (!body.forfeit) {
+        const why = checkLog(cube(day).tiers[tier]!, {...st, blanks}, body.log)
+        ;(globalThis as {__logCheck?: string}).__logCheck = why ?? 'ok'
+        if (why) console.warn(`move log check failed: ${why}`)
+      }
       const total = body.forfeit ? 0 : Math.round(breakdown.total * pen)
       const counted = rec.score === undefined && !body.forfeit
       if (rec.score === undefined) {
@@ -422,10 +442,12 @@ async function route(path: string, body: Record<string, unknown>): Promise<Respo
       })
     }
     case 'api/challenge/answer': {
-      if (body.from !== `t2_${CHALLENGER}`) return err(404, 'No such challenge today.')
+      const them = challengers().find(n => body.from === `t2_${n}`)
+      if (!them) return err(404, 'No such challenge today.')
       if (rec.score !== undefined) return err(409, 'Challenges are accepted before you play.')
-      if (s.answered?.[day] !== undefined) return err(409, "You've already answered that challenge.")
-      ;(s.answered ??= {})[day] = body.accept === true
+      const key = answerKey(day, them)
+      if (s.answered?.[key] !== undefined) return err(409, "You've already answered that challenge.")
+      ;(s.answered ??= {})[key] = body.accept === true
       save(s)
       return json({duels: duels(day, s)})
     }
@@ -435,7 +457,7 @@ async function route(path: string, body: Record<string, unknown>): Promise<Respo
       if (!name) return err(400, "That isn't a Reddit username.")
       if (name === ME) return err(400, "You can't challenge yourself.")
       const list = ((s.sent ??= {})[day] ??= [])
-      if (name === CHALLENGER || list.includes(name))
+      if (challengers().includes(name) || list.includes(name))
         return err(409, `You and u/${name} already have a challenge today.`)
       if (list.length >= MAX_CHALLENGES)
         return err(429, `That's ${MAX_CHALLENGES} challenges today. Try again tomorrow.`)

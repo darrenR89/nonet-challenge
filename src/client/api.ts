@@ -33,6 +33,8 @@ import {
 
 /** The last error message the server sent, for showing to the player. */
 export let lastError = ''
+/** The last call's HTTP status: 0 when the server couldn't be reached at all. */
+export let lastStatus = 0
 
 async function call<T>(
   url: string,
@@ -51,10 +53,12 @@ async function call<T>(
       ...(body === undefined ? {} : {body: JSON.stringify(body)}),
     })
   } catch (err) {
+    lastStatus = 0
     lastError = 'No connection.'
     console.error(`HTTP error: ${err instanceof Error ? err.message : err}`)
     return
   }
+  lastStatus = rsp.status
   if (!rsp.ok) {
     const text = await rsp.text().catch(() => '')
     try {

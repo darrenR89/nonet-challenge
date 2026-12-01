@@ -31,6 +31,7 @@ import {
 import type {Puzzle} from '../shared/model.js'
 import {code, type MoveLog} from '../shared/replay.ts'
 import {type RunStats, weekKey} from '../shared/scoring.ts'
+import {dayPuzzle} from './cube.ts'
 import {eventsSwitch} from './events.ts'
 import {clock, onReq, runDaily} from './server.ts'
 import {
@@ -85,6 +86,8 @@ const comments: [string, string][] = []
 /** Who each comment was posted as, in order. */
 const commentAs: (string | undefined)[] = []
 let commentFails = false
+/** How many of the next interactive posts Reddit refuses, as when it is down. */
+let postFails = 0
 /** Private messages the app sent, as [to, subject]. */
 const messages: [string, string][] = []
 /** Posts the app deleted, by id. */
@@ -137,6 +140,10 @@ before(async () => {
     postData?: unknown
     textFallback?: {text?: string}
   }) => {
+    if (postFails > 0) {
+      postFails--
+      throw new Error('Reddit is down')
+    }
     posts.push(o.title)
     customPosts.push({entry: o.entry, postData: o.postData})
     if (o.textFallback?.text) texts.push(o.textFallback.text)
@@ -313,6 +320,7 @@ beforeEach(() => {
   comments.length = 0
   commentAs.length = 0
   commentFails = false
+  postFails = 0
   messages.length = 0
   deleted.length = 0
   postData = undefined
@@ -332,11 +340,60 @@ async function get<T>(path: string): Promise<{status: number; body: T}> {
   return {status: rsp.status, body: (await rsp.json()) as T}
 }
 
+/**
+ * A move log that replays to these stats on this cube: the scramble undone (with extra turns there
+ * and back if the run took more), the ★ squares won first, the misses and helps, then every
+ * square, ending at the run's time. A run can't dial in with fewer turns than the scramble, or
+ * with turns of the other parity, so those come back corrected along with the log.
+ */
+function logFor(p: Puzzle, s: RunStats): {stats: RunStats; log: MoveLog} {
+  const k = p.moves.length
+  const turns = s.turns < k || (s.turns - k) % 2 ? k : s.turns
+  const t1 = Math.round(s.t1 * 10)
+  const end = Math.round((s.t1 + s.t2) * 10)
+  const log: MoveLog = []
+  for (const m of p.moves.slice().reverse())
+    log.push(0, code.turn([m[0], m[1], -m[2]]))
+  for (let i = k; i < turns; i += 2)
+    log.push(0, code.turn([0, 1, 1]), 0, code.turn([0, 1, -1]))
+  log.push(t1, code.dial)
+  for (const c of p.stars) log.push(t1, code.star(c))
+  const blanks = p.given.map((v, c) => (v ? -1 : c)).filter(c => c >= 0)
+  const won = p.stars.slice(0, s.starsWon)
+  const rest = blanks.filter(c => !won.includes(c))
+  // a regular square straight after the won ★ squares, so the others don't count
+  rest.sort((a, b) => Number(p.stars.includes(a)) - Number(p.stars.includes(b)))
+  const fill: number[] = []
+  for (let i = 0; i < s.hintsUsed; i++) fill.push(code.help)
+  const missAt = rest[0] ?? 0
+  for (let i = 0; i < s.wrong; i++)
+    fill.push(code.miss(missAt, ((p.sol[missAt] ?? 1) % 9) + 1))
+  for (const c of [...won, ...rest]) fill.push(code.lock(c, p.sol[c] ?? 0))
+  fill.forEach((c, i) => {
+    log.push(t1 + Math.round(((end - t1) * (i + 1)) / fill.length), c)
+  })
+  return {stats: {...s, turns, blanks: blanks.length}, log}
+}
+
 async function post<T>(
   path: string,
   body: unknown = {},
   headers: Record<string, string> = {},
 ): Promise<{status: number; body: T}> {
+  // a score sent without a move log gets one that matches its stats, as the game always sends one
+  const req = body as Partial<ScoreReq> & {noLog?: boolean}
+  if (
+    path === Endpoint.Score &&
+    req.stats &&
+    !req.log &&
+    !req.forfeit &&
+    !req.noLog &&
+    req.day &&
+    req.tier !== undefined
+  ) {
+    const p = await dayPuzzle(req.day, req.tier).catch(() => undefined)
+    if (p) body = {...req, ...logFor(p, req.stats)}
+  }
   const rsp = await fetch(`${serverURL}/${path}`, {
     body: JSON.stringify(body),
     headers: {'Content-Type': 'application/json', ...headers},
@@ -415,6 +472,35 @@ test('no turns scores Stage 2 only, at x1', async () => {
   assert.equal(r.body.breakdown.mult, 1)
 })
 
+test('a run started before midnight Pacific counts for its own day if sent within the hour', async () => {
+  now = new Date('2026-11-15T07:58:00Z') // 11:58 PM Saturday in California
+  await post<StartRsp>(Endpoint.Start, {tier: 1})
+  const saturday = '2026-11-14'
+  const stats = run({turns: 1, t1: 30, t2: 150})
+  later(185) // 12:01 AM Sunday
+  const late = await post<ScoreRsp>(Endpoint.Score, {
+    day: saturday,
+    tier: 1,
+    stats,
+  })
+  assert.equal(late.status, 200)
+  assert.equal(late.body.counted, true)
+  assert.equal(late.body.boards.day.me?.rank, 1, "on Saturday's board")
+
+  // more than an hour after midnight, Saturday's cube is closed
+  as('t2_bob', 'bob')
+  now = new Date('2026-11-15T07:59:00Z')
+  await post<StartRsp>(Endpoint.Start, {tier: 1})
+  now = new Date('2026-11-15T09:05:00Z')
+  const tooLate = await post<ErrorRsp>(Endpoint.Score, {
+    day: saturday,
+    tier: 1,
+    stats,
+  })
+  assert.equal(tooLate.status, 409)
+  assert.match(tooLate.body.error ?? '', /yesterday's cube/)
+})
+
 test('the tier is locked for the day', async () => {
   await post<StartRsp>(Endpoint.Start, {tier: 2})
   const again = await post<StartRsp>(Endpoint.Start, {tier: 0})
@@ -467,7 +553,7 @@ function cleanRun(p: Puzzle): {stats: RunStats; log: MoveLog} {
   return {stats: {...stats, blanks: blanks.length}, log}
 }
 
-test('a run’s move log is kept when it matches the run', async () => {
+test('a run counts only when its move log replays to its stats, and the log is kept', async () => {
   const start = await post<StartRsp>(Endpoint.Start, {tier: 2})
   const {stats, log} = cleanRun(start.body.puzzle)
   later(stats.t1 + stats.t2 + 5)
@@ -481,19 +567,37 @@ test('a run’s move log is kept when it matches the run', async () => {
   assert.equal(kept.score, r.body.total)
   assert.equal(kept.tier, 2)
 
-  // a log that doesn't match is dropped, and the run still counts
+  // a log that doesn't match the stats is refused, and the run stays off the boards
   as('t2_bob', 'bob')
   const s2 = await post<StartRsp>(Endpoint.Start, {tier: 2})
   const bad = cleanRun(s2.body.puzzle)
   later(bad.stats.t1 + bad.stats.t2 + 5)
-  const r2 = await post<ScoreRsp>(Endpoint.Score, {
+  const r2 = await post<ErrorRsp>(Endpoint.Score, {
     day,
     tier: 2,
     stats: {...bad.stats, wrong: 1},
     log: bad.log,
   })
-  assert.equal(r2.body.counted, true)
+  assert.equal(r2.status, 422)
   assert.equal(await redis.hGet(`runlog:${day}`, 't2_bob'), undefined)
+  // so is a made-up run with no moves at all, which used to go straight to #1
+  const r3 = await post<ErrorRsp>(Endpoint.Score, {
+    day,
+    tier: 2,
+    stats: bad.stats,
+    noLog: true,
+  })
+  assert.equal(r3.status, 422)
+  const daily = await get<DailyRsp>(Endpoint.Daily)
+  assert.equal(daily.body.boards.day.players, 1, 'only ann is on the board')
+  // the real run still counts afterwards
+  const r4 = await post<ScoreRsp>(Endpoint.Score, {
+    day,
+    tier: 2,
+    stats: bad.stats,
+    log: bad.log,
+  })
+  assert.equal(r4.body.counted, true)
 })
 
 test('the play of the week posts the best run with a replay, skipping players who switched it off', async () => {
@@ -755,13 +859,14 @@ test('the daily job posts once a day, and the week on Mondays', async () => {
   now = new Date('2026-11-16T08:01:00Z') // just after midnight Pacific, a Monday
   await daily()
   await daily()
-  assert.equal(posts.length, 2)
+  assert.equal(posts.length, 3)
   assert.match(posts[0] ?? '', /^Nonet: today's cube · Mon 16 Nov/)
   assert.match(posts[1] ?? '', /^Nonet · weekly top nine · week of Mon 9 Nov$/)
+  assert.match(posts[2] ?? '', /^Nonet · play of the week/)
   autoPost = false
   now = new Date('2026-11-17T08:01:00Z')
   await daily()
-  assert.equal(posts.length, 2)
+  assert.equal(posts.length, 3)
 })
 
 test('a week nobody played gets no weekly top nine post', async () => {
@@ -777,6 +882,36 @@ test('a week nobody played gets no weekly top nine post', async () => {
     "Nobody played last week, so there's no board to post.",
   )
   assert.equal(posts.length, 1)
+})
+
+test('a daily post Reddit refused is tried again by the second cron run', async () => {
+  now = new Date('2026-11-14T08:01:00Z') // just after midnight Pacific, Saturday
+  postFails = 1
+  await daily()
+  assert.equal(posts.length, 0)
+  now = new Date('2026-11-14T09:01:00Z')
+  await daily()
+  assert.deepEqual(posts, ["Nonet: today's cube · Sat 14 Nov"])
+  await daily()
+  assert.equal(posts.length, 1, 'posted once')
+})
+
+test("on a Monday, a failed daily post doesn't stop the week's jobs, and each is retried on its own", async () => {
+  now = new Date('2026-11-10T12:00:00Z') // someone plays in the week of 9 Nov
+  await playDay(1, run())
+  now = new Date('2026-11-16T08:01:00Z') // just after midnight Pacific, a Monday
+  postFails = 1
+  await daily()
+  const week = posts.slice()
+  assert.equal(week.length, 2)
+  assert.equal(week[0], 'Nonet · weekly top nine · week of Mon 9 Nov')
+  assert.match(week[1] ?? '', /^Nonet · play of the week/)
+  assert.ok(wiki.pages.size > 0, 'the wiki is written')
+  postFails = 1 // Reddit is still down an hour later; the week's jobs don't run again
+  await daily()
+  assert.equal(posts.length, 2)
+  await daily()
+  assert.deepEqual(posts, [...week, "Nonet: today's cube · Mon 16 Nov"])
 })
 
 test('the daily post waits for midnight Pacific and is dated that day', async () => {
@@ -1567,15 +1702,16 @@ test("the app's posts get mod-only post flair, made once and then reused", async
   await daily()
   assert.deepEqual(
     templates.map(t => t.text),
-    ['Daily cube', 'Weekly top nine'],
+    ['Daily cube', 'Weekly top nine', 'Play of the week'],
   )
   assert.deepEqual(postFlairs, [
     ['t3_post', 'tpl1'],
     ['t3_post', 'tpl2'],
+    ['t3_post', 'tpl3'],
   ])
   now = new Date('2026-11-17T08:01:00Z')
   await daily()
-  assert.equal(templates.length, 2, 'no new template the second day')
+  assert.equal(templates.length, 3, 'no new template the second day')
   assert.deepEqual(postFlairs.at(-1), ['t3_post', 'tpl1'])
 })
 
@@ -1595,9 +1731,10 @@ test("Monday's post has the weekly top nine and the solve of the week, is pinned
   assert.deepEqual(posts, [
     "Nonet: today's cube · Mon 23 Nov",
     'Nonet · weekly top nine · week of Mon 16 Nov',
+    `Nonet · play of the week · u/bob on cube #320 · ${bob.body.total.toLocaleString('en-GB')} points`,
   ])
   // the week's post plays the week back; the text is what old Reddit shows
-  assert.deepEqual(customPosts.at(-1), {
+  assert.deepEqual(customPosts.at(-2), {
     entry: 'race',
     postData: {race: weekKey('2026-11-16'), from: '2026-11-16', final: true},
   })
@@ -1683,7 +1820,7 @@ test('pinning can be turned off', async () => {
   await playDay(1, run())
   now = new Date('2026-11-16T08:01:00Z')
   await daily()
-  assert.equal(posts.length, 2)
+  assert.equal(posts.length, 3)
   assert.deepEqual(pins, [])
 })
 

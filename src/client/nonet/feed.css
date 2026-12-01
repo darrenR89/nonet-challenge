@@ -231,3 +231,103 @@ body {
 .fd-now *::before {
   transition: none !important;
 }
+
+/* the glint (glint.ts): every 45 to 60 seconds the streak sticker shudders and catches the light */
+.cv-streak {
+  overflow: hidden;
+}
+.cv-streak::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.75) 50%,
+    transparent 70%
+  );
+  translate: -110% 0;
+}
+.cv-streak.glint {
+  animation: cv-shudder 0.6s ease-out;
+}
+.cv-streak.glint::after {
+  animation: cv-sheen 0.8s 0.1s ease-out;
+}
+@keyframes cv-shudder {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  20% {
+    transform: rotate(-9deg) scale(1.04);
+  }
+  40% {
+    transform: rotate(-3.5deg) scale(1.03);
+  }
+  60% {
+    transform: rotate(-7.5deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes cv-sheen {
+  to {
+    translate: 110% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cv-streak.glint,
+  .cv-streak.glint::after {
+    animation: none;
+  }
+}
+
+/* what Nonet is, in one line, with the little cube (minicube.ts) beside it: the game's cube,
+   small, turning slowly, so a glance says what the line does */
+.cv-about {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.cv-about .cv-head {
+  margin: 0;
+  max-width: 32ch;
+  font: 500 12px/1.4 var(--c-code);
+  letter-spacing: 0.01em;
+  text-align: left;
+  text-wrap: balance;
+  color: var(--c-ink);
+}
+.cv-cube {
+  --mc-body: #121316;
+  --mc-top: #f6f5f0;
+  --mc-right: #e4e2da;
+  --mc-left: #d6d3c9;
+  --mc-gold: #f5c12e;
+  --mc-mark: #23252b;
+  display: block;
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+/* a tight card keeps the line but drops the cube; a played or past day's card has no room */
+.fit-2 .cv-cube {
+  display: none;
+}
+/* still read out to screen readers when it steps aside */
+.fit-3 .cv-about,
+.is-done .cv-about,
+.is-past .cv-about {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* the cube stays white in dark mode too, so it stands out on the black card */

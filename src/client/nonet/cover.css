@@ -168,13 +168,22 @@
 .cv.setup.in{opacity:1}
 .cv.setup[hidden]{display:none}
 .su-in{width:min(440px,100%);display:grid;gap:14px;text-align:left}
+/* on wide screens the print sits behind the page, not over the cards: lift the content above it, and
+   give the cards a solid fill (the old see-through white on yellow) so the print doesn't show through */
+.setup .su-in{position:relative;z-index:1}
+.setup .cv-twists>:not([aria-pressed="true"]):not(.max){background:#fae3a1}
 .su-top{display:flex;justify-content:space-between;gap:12px;margin:0;font:500 13px var(--c-code);letter-spacing:.06em;text-transform:uppercase}
 .su-top b{font-size:18px;margin-left:2px}
 .su-lv{display:flex;align-items:center;gap:10px;margin:0;border-top:1px solid var(--c-ink);padding-top:10px}
 .su-lv .cv-max{margin-left:auto}
 .su-lv .cv-max span{color:var(--c-ink)}
 .setup h2{font:700 clamp(26px,7vw,34px)/1.1 var(--c-body);margin:8px 0 0}
-.su-lead{margin:0;font-size:14px;line-height:1.45}
+/* full width: the cover's balanced wrapping would leave this short line half empty */
+.setup .su-lead{margin:0;font-size:14px;line-height:1.45;text-wrap:pretty}
+/* opens the "How turns work" modal: a plain text link, but a full-size tap target */
+.su-info{justify-self:start;margin:-6px 0 0;padding:10px 0;min-height:44px;border:0;background:none;color:inherit;
+  font:600 14px var(--c-body);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.su-info:focus-visible{outline:2px solid var(--c-ink);outline-offset:2px}
 .setup .cv-cap{display:none}
 .setup .cv-twists{grid-template-columns:1fr;direction:ltr;gap:8px}
 .setup .cv-twists>*{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"m r" "m s";column-gap:14px;row-gap:2px;align-items:center;
@@ -188,7 +197,7 @@
 .setup .compact>.chip span,.setup .compact>.chip::after{color:var(--c-ink)}
 .su-extra{display:grid;gap:10px}
 .su-extra:not(:has(>:not([hidden]))){display:none}
-.setup .event,.setup .peek,.setup .duelsSplash{background:rgba(255,255,255,.6)}
+.setup .event,.setup .peek{background:#fae3a1}
 .su-go{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:6px}
 .su-back{all:unset;box-sizing:border-box;cursor:pointer;padding:0 18px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--c-ink);font:500 15px var(--c-body);display:grid;place-items:center}
 .su-back:focus-visible{outline:2px solid var(--c-ink);outline-offset:2px}
@@ -205,7 +214,7 @@
 .cv-title .cv-stats div{text-align:left;padding:0 0 0 12px;border-left:1px solid var(--c-ink)}
 .cv-title .cv-stats div:first-child{padding:0;border-left:0}
 .cv-title .cv-stats div:last-child:not(:first-child){text-align:right}
-.cv-title .cv-first{text-align:left}
+.cv-title .cv-first{text-align:center}
 .cv-title #missed{text-align:center}
 
 /* today done: how you did, then what next, each opening in place */
@@ -438,7 +447,8 @@
 @media (max-height:700px){
   .cv.setup{padding-top:12px;padding-bottom:12px}
   .su-in{gap:8px}
-  .su-lead{display:none}
+  .setup .su-lead{display:none}
+  .su-info{margin:0;padding:4px 0;min-height:32px}
   .setup h2{font-size:24px;margin-top:0}
   .setup .cv-twists{gap:6px}
   .setup .cv-twists>*{min-height:44px;padding:6px 14px}

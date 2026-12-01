@@ -10,28 +10,32 @@ export type MusicState = {
 }
 
 /**
- * Line up (stage 1) starts on a held chord and plucks, and adds bells once
- * half the clues it needs are home. Fill in (stage 2) brings in the bass and
- * beat, then adds keys, an arpeggio and a melody as the squares fill. A solved
- * cube loops the finale over the band until the player leaves the results; a
- * cube given up goes quiet.
+ * Line up (stage 1) starts on the piano over a held synth chord, and adds
+ * bells once half the clues it needs are home. Fill in (stage 2) brings in the
+ * bass and timpani, then adds a plucked koto pulse and plucks that answer the
+ * tune, then the piano's tune itself, which the pulse makes way for, and
+ * taiko drums for the last few squares. A solved cube loops the finale over
+ * the band, drums and all, until the player leaves the results; a cube given
+ * up goes quiet.
  */
 export function layersFor({stage, progress, gaveUp}: MusicState): LoopName[] {
   const p = Math.max(0, Math.min(1, progress))
   if (stage === 1) {
-    const on: LoopName[] = ['pad', 'pulse']
+    const on: LoopName[] = ['pad', 'keys']
     if (p >= 0.5) on.push('bells')
     return on
   }
   if (stage === 2) {
-    const on: LoopName[] = ['pad', 'pulse', 'bass', 'beat']
-    if (p >= 0.25) on.push('keys')
+    const on: LoopName[] = ['pad', 'keys', 'bass', 'beat']
+    // the koto pulse makes way for the piano tune, so the band never gets thick
+    if (p >= 0.25 && p < 0.75) on.push('pulse')
     if (p >= 0.5) on.push('arp')
-    if (p >= 0.8) on.push('lead')
+    if (p >= 0.75) on.push('lead')
+    if (p >= 0.85) on.push('drums')
     return on
   }
   if (stage === 3 && !gaveUp)
-    return ['pad', 'bass', 'beat', 'keys', 'arp', 'finale']
+    return ['pad', 'keys', 'bass', 'beat', 'drums', 'finale']
   return []
 }
 
