@@ -736,15 +736,20 @@ async function routeScore(
   const puzzle = await dayPuzzle(day, tier)
   const elapsed = (clock.now().getTime() - Number(rec.started ?? 0)) / 1000
   const stats = checkStats(req.stats, blanksOf(puzzle), elapsed)
+  // only a run whose move log replays to these numbers reaches the boards, the streak and flair
+  const log = req.log
+  const bad = log ? checkLog(puzzle, stats, log) : 'missing'
+  if (bad || !log) {
+    console.warn(`score refused for ${uid} on ${day}: move log ${bad}`)
+    throw new HttpError(
+      422,
+      "This run couldn't be checked, so it can't go on the boards.",
+    )
+  }
   const breakdown = scoreRun(level, tier, stats)
   const total = Math.round(breakdown.total * penalty)
 
   const counted = await markScored(day, uid, total, stats.starsWon)
-  // a log that doesn't match the run is dropped; the run still counts, it just can't be replayed
-  const log =
-    counted && req.log && checkLog(puzzle, stats, req.log) === undefined
-      ? req.log
-      : undefined
   const event = await activeEvent(day)
   let streak: Streak
   let dayStats: DayStats
@@ -761,7 +766,7 @@ async function routeScore(
       stars: stats.starsWon,
       wrong: stats.wrong,
     }
-    if (log) await saveRunLog(day, uid, {...run, log})
+    await saveRunLog(day, uid, {...run, log})
     await noteSolve(day, uid, run)
     await flairSolve(day, uid, streak)
     dayStats = await addSolve(day, stats.t1 + stats.t2, tier, total)
