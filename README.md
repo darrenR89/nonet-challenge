@@ -2,6 +2,8 @@
 
 A daily sudoku cube for Reddit. Built with Devvit Web for Reddit's Game of the Day hackathon.
 
+**Play it on [r/nonet_challenge](https://www.reddit.com/r/nonet_challenge/).** Today's cube is the pinned post.
+
 _Nonet_ is the sudoku word for a group of nine. Each face of the cube is one. There is one cube a day, the same for everyone, and a new one goes up just after midnight Pacific time. It's posted and pinned in the subreddit.
 
 ## The story
