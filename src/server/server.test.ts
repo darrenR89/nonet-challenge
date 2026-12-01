@@ -472,6 +472,35 @@ test('no turns scores Stage 2 only, at x1', async () => {
   assert.equal(r.body.breakdown.mult, 1)
 })
 
+test('a run started before midnight Pacific counts for its own day if sent within the hour', async () => {
+  now = new Date('2026-11-15T07:58:00Z') // 11:58 PM Saturday in California
+  await post<StartRsp>(Endpoint.Start, {tier: 1})
+  const saturday = '2026-11-14'
+  const stats = run({turns: 1, t1: 30, t2: 150})
+  later(185) // 12:01 AM Sunday
+  const late = await post<ScoreRsp>(Endpoint.Score, {
+    day: saturday,
+    tier: 1,
+    stats,
+  })
+  assert.equal(late.status, 200)
+  assert.equal(late.body.counted, true)
+  assert.equal(late.body.boards.day.me?.rank, 1, "on Saturday's board")
+
+  // more than an hour after midnight, Saturday's cube is closed
+  as('t2_bob', 'bob')
+  now = new Date('2026-11-15T07:59:00Z')
+  await post<StartRsp>(Endpoint.Start, {tier: 1})
+  now = new Date('2026-11-15T09:05:00Z')
+  const tooLate = await post<ErrorRsp>(Endpoint.Score, {
+    day: saturday,
+    tier: 1,
+    stats,
+  })
+  assert.equal(tooLate.status, 409)
+  assert.match(tooLate.body.error ?? '', /yesterday's cube/)
+})
+
 test('the tier is locked for the day', async () => {
   await post<StartRsp>(Endpoint.Start, {tier: 2})
   const again = await post<StartRsp>(Endpoint.Start, {tier: 0})

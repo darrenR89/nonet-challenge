@@ -3,7 +3,7 @@ import {F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ri
 import './style.css';
 import {makeTransitions} from './transitions.js';
 import {makeRoom} from './room.js';
-import {getDaily,startDay,sendScore,joinTeam,useRetry,setNotify,setFeature,joinSub,postResult,lastError} from '../api.ts';
+import {getDaily,startDay,sendScore,joinTeam,useRetry,setNotify,setFeature,joinSub,postResult,lastError,lastStatus} from '../api.ts';
 import {resultCommentText} from '../../shared/result.ts';
 import {code as logCode} from '../../shared/replay.ts';
 import {journey} from '../journey.ts';
@@ -65,6 +65,20 @@ let guest=false,guestId=null;
 const PENDING='nonet-pending';
 const readPending=()=>{try{const v=JSON.parse(localStorage.getItem(PENDING)||'null');return v&&v.day===today?v:null}catch(e){return null}};
 const clearPending=()=>{try{localStorage.removeItem(PENDING)}catch(e){}};
+// a finished run that hasn't reached the server yet: kept until it lands, so a dropped connection doesn't lose it
+const UNSENT='nonet-unsent';
+const readUnsent=()=>{try{const v=JSON.parse(localStorage.getItem(UNSENT)||'null');return v&&v.day===today?v:null}catch(e){return null}};
+const keepUnsent=req=>{try{localStorage.setItem(UNSENT,JSON.stringify(req))}catch(e){}};
+const clearUnsent=()=>{try{localStorage.removeItem(UNSENT)}catch(e){}};
+// sends a run, trying twice more after a short wait when the server can't be reached or fails;
+// a refusal (4xx) is final. Returns the response, or null with lastError and lastStatus set
+async function sendWithRetry(req){
+  for(let i=0;i<3;i++){
+    if(i)await new Promise(r=>setTimeout(r,i===1?1500:4000));
+    const r=await sendScore(req,journey.id());
+    if(r)return r;
+    if(lastStatus>=400&&lastStatus<500&&lastStatus!==429)return null}
+  return null}
 let paused=false,pausedAt=0,retries=0,lastScore=null;
 let today=dayKey();
 let twistDay=null;
@@ -90,7 +104,7 @@ async function loadDaily(){
   if(r&&r.loggedIn){D=r;online=true;today=r.day;level=r.level??levelOf(today);twistDay=r.my.tier??null;retries=r.my.retries||0}
   else if(r){D=r;guest=true;online=false;today=r.day;level=r.level??levelOf(today);twistDay=offlineTwist()}
   else{online=false;level=levelOf(today);twistDay=offlineTwist()}
-  if(online)void claimPending(r);
+  if(online){void claimPending(r);void claimUnsent(r)}
   if(D&&D.asNew)asNewOnce(D.asNew);
   if(!tierAllowed(level,tier)&&tier!==PRACTICE)tier=Math.min(1,maxTurns(level));
   // a first visit starts on 0 turns, just the fill-in, so the first scored cube teaches one thing at a time
@@ -537,6 +551,16 @@ function signupHTML(total){
     <button id="eSignup" class="primary">Save my score</button>
     <p class="meta">Sign up or log in with Reddit. It's free, and your score waits on this device until midnight Pacific.</p></div>`}
 // after signing up the page reloads logged in: a run finished as a guest today is sent as this player's
+// a run finished on this device that never reached the server: sent now, and shown once it lands
+async function claimUnsent(r){const u=readUnsent();if(!u)return;
+  if(r.my.score!==undefined||r.my.tier!==u.tier){clearUnsent();return}
+  const s=await sendWithRetry(u);
+  if(!s){if(lastStatus>=400&&lastStatus<500&&lastStatus!==429)clearUnsent();return}
+  clearUnsent();
+  D.my={...D.my,tier:u.tier,score:s.total,starsWon:u.stats.starsWon};D.streak=s.streak;D.boards=s.boards;D.stats=s.stats;D.preview=s.preview;D.duels=s.duels;D.crew=s.crew;
+  renderSplashExtras();splashTwist();
+  const me=s.boards.day.me;
+  ask('Score sent',`<p>Your run from earlier reached the server: <b>${num(s.total)} points</b>${me?` · #${me.rank} of ${num(s.boards.day.players)} today`:''}.</p>`,[['Done',null,'primary']])}
 async function claimPending(r){const p=readPending();if(!p)return;
   if(r.my.tier!==undefined||r.my.score!==undefined){clearPending();return}
   const s=await sendScore({day:p.day,tier:p.tier,stats:p.stats,log:p.log,guest:p.guest},journey.id());clearPending();
@@ -561,7 +585,7 @@ function renderEndCard(){const s=runScore;if(!s||flying)return;const r=lastScore
   let rank='';
   if(guest&&daily&&!tkUsed)rank=signupHTML(total);
   else if(!scored)rank=`<p class="why">${tkUsed?'Test tools were used, so this run is not sent.':online?"Unscored cube: only today's cube counts.":'Unscored: log in to Reddit to play for points.'}</p>`;
-  else if(!r)rank=`<p class="why" id="srvMsg">Sending your score…</p>`;
+  else if(!r)rank=sendFail?`<p class="why" id="srvMsg" role="status">${canResend?'Not sent yet':'Not counted'}: ${esc(sendFail)}${canResend?' Your run is saved on this device.':''}</p>${canResend?'<p class="acts"><button id="eResend" class="primary">Send again</button></p>':''}`:`<p class="why" id="srvMsg" role="status">Sending your score…</p>`;
   else if(!r.counted)rank=`<p class="why">Today already counted: your first finished run, ${num(r.total)} points.</p>`;
   else{const bits=[r.boards.day.players>1&&r.beatPct>0?`Better than <b>${r.beatPct}%</b> of today's players`:'',duelRank().replace(/^ · /,''),r.boards.week.me&&r.boards.week.me.rank<=9?'In this week\'s top nine':''].filter(Boolean);
     rank=bits.length?`<p class="rank">${bits.join(' · ')}</p>`:''}
@@ -585,6 +609,7 @@ function renderEndCard(){const s=runScore;if(!s||flying)return;const r=lastScore
   if($('eClose'))$('eClose').onclick=()=>{el.hidden=true;$('showRes').hidden=false;landCube()};
   if($('eComment'))$('eComment').onclick=()=>void openShare(s,total,scored&&me?me.rank:0);
   if($('ePost'))$('ePost').onclick=()=>askPost(total,me,r.boards.day.players);
+  if($('eResend'))$('eResend').onclick=()=>{const u=readUnsent();if(!u)return;sendFail='';renderEndCard();void deliverRun(u)};
   // the crew box opens under What next: start one, or see who has played
   if($('eCrew'))$('eCrew').onclick=()=>{crewOpen=!crewOpen;if(crewOpen)journey.interaction('end_crew');renderEndCard()};
   if($('eCrewBox'))wireCrew($('eCrewBox'),crewChanged);
@@ -666,9 +691,19 @@ async function submitRun(){
     journey.interaction('guest_finish');renderEndCard();return}
   if(sent){lastScore=null;if(D&&D.my.score!==undefined)lastScore={counted:false,total:D.my.score,boards:D.boards,beatPct:0};renderEndCard();return}
   sent=true;
-  const r=await sendScore({day:today,tier:P.tier,stats:runStats(),log:moveLog},journey.id());
+  const req={day:today,tier:P.tier,stats:runStats(),log:moveLog};
+  keepUnsent(req);
+  await deliverRun(req);
+}
+// the end card's line while a run is on its way, or why it didn't arrive
+let sendFail='',canResend=false;
+async function deliverRun(req){
+  sendFail='';canResend=false;
+  const r=await sendWithRetry(req);
   journey.endedByServer();
-  if(!r){const m=$('srvMsg');if(m)m.textContent=`Not counted: ${lastError||'could not reach the server'}`;return}
+  if(!r){canResend=!(lastStatus>=400&&lastStatus<500&&lastStatus!==429);if(!canResend)clearUnsent();
+    sendFail=lastError||'could not reach the server.';renderEndCard();return}
+  clearUnsent();
   lastScore=r;
   if(D){D.my={...D.my,tier:P.tier,score:r.total,starsWon:starWon.size};D.streak=r.streak;D.boards=r.boards;D.event=r.event;D.preview=r.preview;D.stats=r.stats;D.duels=r.duels;D.crew=r.crew;renderSplashExtras();splashTwist()}
   renderEndCard();
