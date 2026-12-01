@@ -135,6 +135,11 @@ test('a rolled piano chord stays together on a swung off-beat', () => {
   assert.ok(onset(swung - 50) - swung < 0.03 * RATE, 'the chord starts on it')
 })
 
+test('the taiko only falls on whole and half beats', () => {
+  for (let seed = 0; seed < 60; seed++)
+    for (const at of moodFor(seed).taiko) assert.equal(at % 0.5, 0)
+})
+
 test('the chords share out the 8 beats evenly and repeat after them', () => {
   assert.deepEqual(
     [0, 3.9, 4, 7.9, 8].map(at => chordAt([0, 3], at)),

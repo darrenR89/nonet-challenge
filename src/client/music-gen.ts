@@ -107,10 +107,8 @@ export type Mood = {
   bassHits: number[]
   /** where the timpani falls in each bar */
   timpani: number[]
-  /** the big taiko's beats within one bar */
+  /** the taiko's beats within one bar, all on whole or half beats */
   taiko: number[]
-  /** the small, high drum's beats within one bar; louder on the beat */
-  shime: number[]
   /** the shaker's beats within one bar */
   shaker: number[]
   arp: number[]
@@ -227,16 +225,10 @@ export function moodFor(seed: number): Mood {
     bassHits: pick(r, [[0], [0, 2.5], [0, 3], [0, 2]]),
     timpani: pick(r, [[0], [0, 2], [0, 3.5], [0, 2.5, 3]]),
     taiko: pick(r, [
-      [0, 2.5],
-      [0, 1.5, 3],
-      [0, 0.75, 2, 3],
-      [0, 2, 3.5],
-    ]),
-    shime: pick(r, [
-      [0.5, 1.5, 2.5, 3.5],
-      [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5],
-      [1, 1.5, 3, 3.5],
-      [0.5, 1, 1.75, 2.5, 3, 3.75],
+      [0, 2],
+      [0, 2, 3],
+      [0, 1.5, 2],
+      [0, 2.5, 3],
     ]),
     shaker: pick(r, [
       [0.5, 1.5, 2.5, 3.5],
@@ -358,21 +350,13 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
       buf[j] = (buf[j] ?? 0) + v * Math.min(1, t / 0.004) * vol
     }
   }
-  // a taiko: a big, struck skin. The stick's slap and the boom's impact land
-  // together on the beat, with an extra thump in the first moments, and the
-  // boom rings on long after. A
-  // drumhead rings at a handful of modes that are not whole-number multiples,
-  // the low ones longest, and its pitch sags a little just after the strike.
-  // Small makes the shime, the high, tight drum that ticks over it. A little
-  // drive keeps the boom audible on phone speakers.
-  // every hit of a drum sounds alike, so each is drawn once and copied
-  const hits = new Map<boolean, Float32Array>()
-  const drawHit = (small: boolean): Float32Array => {
-    // the boom's pitch, how long it rings, how loud the slap is, and how
-    // much harder the skin hits in its first few hundredths of a second
-    const [freq, ring, slap, punch] = small
-      ? [640, 0.05, 1.2, 0]
-      : [78, 1, 0.9, 1]
+  // a taiko: the boom of a big skin, hardest on the beat and ringing on
+  // after. A drumhead rings at a handful of modes that are not whole-number
+  // multiples, the low ones longest, and its pitch sags a little just after
+  // it is struck. A little drive keeps the boom audible on phone speakers.
+  // Every hit sounds alike, so it is drawn once and copied in.
+  let boom: Float32Array | undefined
+  const drawBoom = (): Float32Array => {
     const modes = [
       [1, 1, 1],
       [1.59, 0.55, 0.45],
@@ -380,42 +364,34 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
       [2.3, 0.25, 0.25],
       [2.65, 0.15, 0.18],
     ] as const
-    const out = new Float32Array(Math.round(Math.min(ring * 5, 3.5) * RATE))
-    const r = rng(small ? 7 : 3)
+    const out = new Float32Array(Math.round(3.5 * RATE))
     const phase = modes.map(() => 0)
-    let last = 0
     for (let i = 0; i < out.length; i++) {
       const t = i / RATE
       const sag = 1 + 0.08 * Math.exp(-t * 30)
+      // full on the strike, hitting hardest in its first moments
+      const punch = 1 + Math.exp(-t * 25)
       let v = 0
-      // the boom: full on the strike, hitting hardest in its first moments
-      const rise = 1 + punch * Math.exp(-t * 25)
       modes.forEach(([ratio, amp, tau], k) => {
-        phase[k] = (phase[k] ?? 0) + (freq * ratio * sag) / RATE
+        phase[k] = (phase[k] ?? 0) + (78 * ratio * sag) / RATE
         v +=
-          rise *
+          punch *
           amp *
-          Math.exp(-t / (ring * tau)) *
+          Math.exp(-t / tau) *
           Math.sin(2 * Math.PI * (phase[k] ?? 0))
       })
-      // the stick: a bright crack of noise on the beat
-      const noise = r() * 2 - 1
-      v += slap * (noise - last) * Math.exp(-t * (small ? 300 : 110))
-      last = noise
       out[i] = (Math.tanh(1.6 * v) / 1.2) * Math.min(1, t / 0.001)
     }
     return out
   }
-  const taiko = (at: number, vol: number, small = false): void => {
+  const taiko = (at: number, vol: number): void => {
     const start = Math.round(late(at) * beat * RATE)
-    const hit = hits.get(small) ?? drawHit(small)
-    hits.set(small, hit)
-    for (let i = 0; i < hit.length; i++) {
+    boom ??= drawBoom()
+    for (let i = 0; i < boom.length; i++) {
       const j = (start + i) % len
-      buf[j] = (buf[j] ?? 0) + (hit[i] ?? 0) * vol
+      buf[j] = (buf[j] ?? 0) + (boom[i] ?? 0) * vol
     }
   }
-
   // a plucked string, by Karplus-Strong: a burst of noise that circles a delay
   // line one period long, softening a little each time round
   const pluck = (
@@ -586,13 +562,13 @@ export function renderLoop(name: LoopName, m: Mood): Float32Array<ArrayBuffer> {
         })
       break
     case 'drums':
-      // taiko for the last stretch: the big drum on the tune's pattern, the
-      // small one ticking over it, and a run into the top of each time round
-      for (const bar of [0, 4]) {
-        for (const k of m.taiko) taiko(bar + k, k ? 0.3 : 0.4)
-        for (const k of m.shime) taiko(bar + k, k % 1 ? 0.06 : 0.1, true)
-      }
-      for (const at of [7, 7.5, 7.75]) taiko(at, 0.18 + 0.16 * (at - 7))
+      // taiko for the last stretch, on whole and half beats only: the tune's
+      // pattern, loudest on the downbeat, and two hits leading into the top
+      // of each time round
+      for (const bar of [0, 4])
+        for (const k of m.taiko)
+          if (bar === 0 || k < 3) taiko(bar + k, k ? 0.3 : 0.4)
+      for (const at of [7, 7.5]) taiko(at, 0.3)
       break
     case 'keys':
       // the piano's chords: a low note, then the chord rolled up from it
