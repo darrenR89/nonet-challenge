@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {createServer} from 'node:http'
-import type {AddressInfo, Server} from 'node:net'
+import {createServer, type Server} from 'node:http'
+import type {AddressInfo} from 'node:net'
 import {after, before, beforeEach, test} from 'node:test'
 import {telemetry} from '@devvit/analytics/server/reddit'
 import {
@@ -268,6 +268,9 @@ before(async () => {
       () => onReq(req, rsp),
     )
   })
+  // tests that only run cron jobs leave the client's pooled socket idle for seconds; keep it open
+  // so the next request doesn't land on a socket the server just closed
+  server.keepAliveTimeout = 60_000
   await new Promise<void>(resolve => {
     server.listen(0, '127.0.0.1', () => resolve())
   })
@@ -882,6 +885,30 @@ test('a week nobody played gets no weekly top nine post', async () => {
     "Nobody played last week, so there's no board to post.",
   )
   assert.equal(posts.length, 1)
+})
+
+test('on Thursday, a week nobody has played yet gets a week-so-far post', async () => {
+  now = new Date('2026-11-19T08:01:00Z') // a Thursday, nobody has played since Monday
+  await daily()
+  assert.deepEqual(posts, [
+    "Nonet: today's cube · Thu 19 Nov",
+    'Nonet · the weekly top nine is waiting · week of Mon 16 Nov',
+  ])
+  assert.deepEqual(customPosts.at(-1), {
+    entry: 'race',
+    postData: {race: '2026-W47', from: '2026-11-16', final: false},
+  })
+  now = new Date('2026-11-19T09:01:00Z')
+  await daily()
+  assert.equal(posts.length, 2, 'posted once')
+})
+
+test('on Thursday, a week someone has played gets no midweek post', async () => {
+  now = new Date('2026-11-17T12:00:00Z')
+  await playDay(1, run())
+  now = new Date('2026-11-19T08:01:00Z')
+  await daily()
+  assert.deepEqual(posts, ["Nonet: today's cube · Thu 19 Nov"])
 })
 
 test('a daily post Reddit refused is tried again by the second cron run', async () => {

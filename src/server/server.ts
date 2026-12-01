@@ -1601,7 +1601,7 @@ export function crewsText(
 
 /**
  * The week's top nine and its solve of the week, pinned second. `final` is a week that has closed,
- * which is all the app posts now; a week so far is only kept for older posts. Returns the post's
+ * which is all this posts now; an empty week so far is posted by postEmptyWeek. Returns the post's
  * link, or undefined when nobody played that week and nothing was posted.
  */
 async function postWeekResults(
@@ -1639,6 +1639,35 @@ async function postWeekResults(
   })
   await flairPost(post.id, 'week')
   await pin(post, 2)
+  return post.url
+}
+
+/**
+ * Midweek, when nobody has played this week yet: a week-so-far top nine post, which shows "The
+ * board is waiting." and a Play button until someone plays, then the live board. Returns the
+ * post's link, or undefined when someone has played and nothing was posted.
+ */
+async function postEmptyWeek(
+  week: string,
+  from: string,
+): Promise<string | undefined> {
+  const b = await readBoard(boardKey.week(week), week, undefined)
+  if (b.players) return
+  const sub = context.subredditName
+  const text = [
+    "Nobody has made this week's top nine yet. Play today's cube and you're on it.",
+    'The week ends Sunday at midnight Pacific time.',
+    sub
+      ? `Rules, records and past weeks are on [the Nonet wiki](${wikiUrl(sub)}).`
+      : '',
+  ]
+  const post = await reddit.submitCustomPost({
+    title: `Nonet · the weekly top nine is waiting · week of ${shortDate(from)}`,
+    entry: 'race',
+    postData: {race: week, from, final: false},
+    textFallback: {text: text.filter(Boolean).join('\n\n')},
+  })
+  await flairPost(post.id, 'week')
   return post.url
 }
 
@@ -1802,11 +1831,15 @@ async function routeMenuWiki(): Promise<UiResponse> {
   }
 }
 
+/** The day of the week (Monday is 1) for the empty-week post: Thursday. */
+const MIDWEEK_DAY = 4
+
 /**
  * Runs just after midnight Pacific (the cron fires at 07:01 and 08:01 UTC to cover summer
  * time, and the once-only claims make the second run a no-op): makes today's and tomorrow's cubes,
  * moves lapsed streak flair to best, posts today's cube, and on the right days posts week and
- * event results. On Mondays it also saves last week's records and rewrites the wiki.
+ * event results. On Mondays it also saves last week's records and rewrites the wiki, and on
+ * Thursdays it posts the weekly top nine so far if nobody has played yet that week.
  */
 export async function runDaily(): Promise<void> {
   const day = today()
@@ -1847,6 +1880,13 @@ export async function runDaily(): Promise<void> {
         await runOnce('playPost', lastWeek, () => postPlayOfWeek(lastWeek))
     }
     await runOnce('wiki', day, () => writeWiki(day))
+  }
+  // Thursday: if nobody has played since Monday, a week-so-far post invites them to
+  if (auto && weekday(day) === MIDWEEK_DAY) {
+    const week = weekKey(day)
+    await runOnce('midweekPost', week, () =>
+      postEmptyWeek(week, addDays(day, 1 - MIDWEEK_DAY)),
+    )
   }
   if (!auto) return
   if (!eventsSwitch.on) return
