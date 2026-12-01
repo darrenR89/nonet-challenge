@@ -4,6 +4,15 @@ A daily sudoku cube for Reddit. Built with Devvit Web for Reddit's Game of the D
 
 _Nonet_ is the sudoku word for a group of nine. Each face of the cube is one. There is one cube a day, the same for everyone, and a new one goes up just after midnight Pacific time. It's posted and pinned in the subreddit.
 
+## The story
+
+Sudoku got its name, and its fame, from a Japanese puzzle magazine. Nonet looks like a daily edition of that magazine's puzzle page: every day a new edition comes off the press, folded into a cube.
+
+- **日刊 (nikkan)** means "daily edition". Each cube is numbered like an issue, and the number is also set in kanji.
+- **The paper.** The game is set on washi paper, behind a traced woodblock print by Suzuki Harunobu.
+- **連 (ren)** is a linked group. It's the mark on Nonet Crews.
+- **The midnight drop** is the new edition going out.
+
 ## How to play
 
 A day of Nonet has three steps:

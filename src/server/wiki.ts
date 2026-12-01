@@ -153,6 +153,8 @@ function home(d: WikiData, sub: string): string {
 
 Nonet is a daily sudoku challenge with a twist: it's a 3D cube. Nonet is the sudoku word for a group of nine, and every face of the cube is one. There's one cube a day, the same for everyone, and a new one comes out at midnight Pacific time. Open today's pinned post and press Play.
 
+Sudoku got its name, and its fame, from a Japanese puzzle magazine. Nonet looks like a daily edition of that puzzle page: every day a new edition comes off the press, folded into a cube. That's why each cube has an issue number, set in kanji too (日刊 means "daily edition"), and why a crew is marked 連, a linked group.
+
 ## A day of Nonet
 
 1. **Pick your turns.** Before you play, choose how far today's cube is scrambled, from 0 to 3 turns. More turns are harder and worth more. Your choice is set until tomorrow.
