@@ -1,4 +1,4 @@
-import {requestExpandedMode} from '@devvit/web/client'
+import {navigateToPost, requestExpandedMode} from '@devvit/web/client'
 import './nonet/fonts.css'
 import './nonet/cover.css'
 import './nonet/feed.css'
@@ -271,8 +271,12 @@ function openGame(ev: MouseEvent, what: string | undefined): void {
     } catch {}
   requestExpandedMode(ev, what && OPEN_ENTRIES.has(what) ? what : 'game')
 }
-// Play, or on an older day's post its one button: that day's leaderboard
-startBtn.addEventListener('click', ev => openGame(ev, startBtn.dataset.open))
+// Play; on an older day's post, today's post (or that day's leaderboard if there's none yet)
+startBtn.addEventListener('click', ev => {
+  const today = startBtn.dataset.today
+  if (today) navigateToPost(today as `t3_${string}`)
+  else openGame(ev, startBtn.dataset.open)
+})
 for (const b of document.querySelectorAll<HTMLButtonElement>(
   '[data-open]:not(#start-btn)',
 ))
@@ -321,7 +325,7 @@ void cardP.then(card => {
   document.body.classList.remove('is-loading')
   if (!card) return
   showDay(card.day, card.no)
-  // an older day's post keeps its own date, can't be played, and only shows its leaderboard
+  // an older day's post keeps its own date and can't be played: it points to today's cube and its own leaderboard
   if (card.past) {
     const missed = $('missed')
     if (missed) {
@@ -331,8 +335,16 @@ void cardP.then(card => {
           : `You scored ${card.score.toLocaleString('en-GB')} on this cube.`
       missed.hidden = false
     }
-    startBtn.textContent = 'View leaderboard'
-    startBtn.dataset.open = 'pastboard'
+    if (card.todayPost) {
+      // a missed day sends players on to today's cube, with that day's board one tap below
+      startBtn.textContent = "Play today's cube"
+      startBtn.dataset.today = card.todayPost
+      const board = $('past-board')
+      if (board) board.hidden = false
+    } else {
+      startBtn.textContent = 'View leaderboard'
+      startBtn.dataset.open = 'pastboard'
+    }
     document.body.classList.add('is-past')
     return
   }
