@@ -126,6 +126,9 @@
 .cv-play{all:unset;box-sizing:border-box;cursor:pointer;width:100%;height:52px;border-radius:7px;display:grid;place-items:center;
   font:500 15px var(--c-code);letter-spacing:.04em;background:var(--c-yellow);color:var(--c-ink)}
 .cv-play:disabled{opacity:.6;cursor:default}
+.cv-play[hidden]{display:none}
+/* an older day's leaderboard, under Play today's cube */
+.cv-alt{background:transparent;box-shadow:inset 0 0 0 1px var(--c-ink);height:44px}
 .cv-play:focus-visible{outline:2px solid var(--c-ink);outline-offset:2px}
 .cv-skip{all:unset;box-sizing:border-box;cursor:pointer;width:100%;min-height:44px;display:grid;place-items:center;border-radius:7px;
   font:500 14px var(--c-code);letter-spacing:.04em;color:var(--c-ink);box-shadow:inset 0 0 0 1px var(--c-ink)}
@@ -431,7 +434,7 @@
   .cv-play,.cv-streak,.dn-res,.dn-res .dn-cap,.dn-res .dn-meta{color:#121316}
   .cv-streak svg path:first-child{fill:#121316}
   .dn-res .dn-rank{background:#121316;color:#eceae3}
-  .is-done .cv-play{color:var(--c-ink)}
+  .is-done .cv-play,.cv-alt{color:var(--c-ink)}
   .cv .event,.cv .peek,.su-guest,.cv .crewList li:not(.seat){background:rgba(255,255,255,.06)}
   .cv .crewForm input{background:rgba(255,255,255,.08)}
   /* the setup screen keeps its yellow page with ink type */
