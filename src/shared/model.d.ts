@@ -53,10 +53,10 @@ export declare const lines: number[][]
 export declare const TIERS: Tier[]
 export declare const PRACTICE: number
 export declare const LEVELS: Level[]
-/** How many helps a run at this level gets. */
-export declare function helpsFor(level: number): number
 export declare const PRACTICE_CLUES: number
-export declare function makeBase(level?: number): Base
+/** A clue band: the fewest numbers a cube starts with, and the most it may be given. */
+export type ClueBand = {lo: number; hi: number}
+export declare function makeBase(level?: number, band?: ClueBand): Base
 export declare function makeTier(
   base: Base,
   tier: number,
@@ -67,6 +67,7 @@ export declare function makePractice(): Puzzle
 export declare function makeDay(
   seed: string,
   level?: number,
+  band?: ClueBand,
 ): {base: Base; level: number; tiers: Puzzle[]}
 export declare function isDailyAnswer(sol: readonly number[]): boolean
 export declare function clueCount(given: readonly number[]): number

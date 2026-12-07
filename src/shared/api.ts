@@ -118,6 +118,8 @@ export type DailyRsp = {
   week: string
   /** Today's fill difficulty: 0 Easy, 1 Medium, 2 Hard. */
   level: number
+  /** Helps a run gets today. Missing from older servers. */
+  helps?: number
   /** The cube for today's locked tier, once Play was pressed. */
   puzzle: Puzzle | undefined
   my: MyDay
@@ -158,6 +160,8 @@ export type CardRsp = {
   day: string
   /** Today's puzzle number, 1 to 365, cycling. */
   no: number
+  /** The day's fill level, 0 Easy to 2 Hard. Missing from older servers. */
+  level?: number
   loggedIn: boolean
   /** Ranked solves of today's cube so far. */
   solves: number

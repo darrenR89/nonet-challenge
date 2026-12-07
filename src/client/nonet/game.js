@@ -1,5 +1,6 @@
 // Nonet: rendering, input, stages and scoring.
-import {F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ringOf,ringCells,isOverlap,shuffle,solveCount,rotV,rotCell,turnArr,randomTurn,TIERS,sameLayer,makePuzzle,singlesOrder,PRACTICE,setLayout,helpsFor} from '../../shared/model.js';
+import {F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ringOf,ringCells,isOverlap,shuffle,solveCount,rotV,rotCell,turnArr,randomTurn,TIERS,sameLayer,makePuzzle,singlesOrder,PRACTICE,setLayout} from '../../shared/model.js';
+import {helpsAt} from '../../shared/difficulty.ts';
 import './style.css';
 import {makeTransitions} from './transitions.js';
 import {makeRoom} from './room.js';
@@ -35,6 +36,8 @@ F.forEach((f,fi)=>{
 // It comes after the faces, so .face:nth-child still counts faces only.
 F.forEach(f=>{const c=document.createElement('div');c.className='core';c.style.transform=f.t.replace('translateZ(var(--h))','translateZ(calc(var(--h) - 4px))');cubeEl.appendChild(c)});
 // the cube scales with its area; on the shortest phones it may go down to 45% so it never runs under the controls
+// helps a run gets: today's number from the server (the subreddit's settings), else the level's default
+const helpsMax=()=>tier!==PRACTICE&&typeof D?.helps==='number'?D.helps:helpsAt(P?.level??level);
 let scaleK=1;const setH=()=>{const st=document.getElementById('stage');scaleK=Math.max(.45,Math.min(1.7,Math.min(st.clientWidth,st.clientHeight)/290));apply()};
 const $=id=>document.getElementById(id);
 
@@ -353,7 +356,7 @@ $('spHelp').onclick=showRules;$('helpBtn').onclick=showRules;
 const rtabs=[...document.querySelectorAll('#rules [role=tab]')];
 rtabs.forEach(t=>{t.onclick=()=>rtabs.forEach(b=>{const on=b===t;b.setAttribute('aria-selected',String(on));$(b.getAttribute('aria-controls')).hidden=!on})});
 function restart(){landCube();setLayout(P.layout||'mirror');alignMemo.clear();paused=false;tkUsed=false;vals=P.start.slice();locked=P.start.map(Boolean);pm=new Array(N).fill(0);sel=-1;selFace=-1;stage=1;turns=0;playerMoves=[];moveLog=[];
-  hintsLeft=helpsFor(P.level);hintsUsed=0;hintArrow=null;hintCell=-1;wrong=0;stars=new Set();starWon=new Set();regularLocked=false;gaveUp=false;t0=performance.now();t1=t2=0;$('banner').hidden=true;$('results').hidden=true;$('showRes').hidden=true;$('showRes').textContent='Show result';penMode=false;render();updateRunButtons();coachTurn()}
+  hintsLeft=helpsMax();hintsUsed=0;hintArrow=null;hintCell=-1;wrong=0;stars=new Set();starWon=new Set();regularLocked=false;gaveUp=false;t0=performance.now();t1=t2=0;$('banner').hidden=true;$('results').hidden=true;$('showRes').hidden=true;$('showRes').textContent='Show result';penMode=false;render();updateRunButtons();coachTurn()}
 // Practice is a walkthrough: each step shows over the cube, OK closes it, and the thing to do glows.
 // Doing it brings up the next step. The wrong lock and the dashed squares are shown by the game itself
 // after OK, and then it fills in the cube until a quarter of the empty squares are left for the player.
@@ -772,7 +775,7 @@ function render(){
   document.documentElement.classList.toggle('playing',stage===1||stage===2);
   $('suggest').disabled=hintsLeft<=0;$('suggest').hidden=isPrac()||stage===3||!P;
   $('flatBtn').disabled=hintsLeft<=0||flatOn;$('flatBtn').hidden=$('hCount').hidden=$('suggest').hidden;
-  $('hN').textContent=`${hintsLeft}/${P?helpsFor(P.level):3}`;
+  $('hN').textContent=`${hintsLeft}/${helpsMax()}`;
   if(flatOn)flatBuild(); // a new number or selection shows on the flattened cross too
   $('suggest').setAttribute('aria-label',`Suggest a ${stage===2?'square':'turn'}, ${hintsLeft} left`);
   $('mPencil').setAttribute('aria-pressed',!penMode);$('mPen').setAttribute('aria-pressed',penMode);

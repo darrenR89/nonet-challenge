@@ -74,6 +74,8 @@ let autoPost: boolean | undefined = true
 let pinPosts: boolean | undefined = true
 let crewFlair = false
 let founderFlair = false
+/** Difficulty settings a test sets; unset ones read as the stub's default. */
+let difficulty: Record<string, unknown> = {}
 /** Post flair the app set, as [post id, template id]; and templates it made. */
 const postFlairs: [string, string][] = []
 const templates: {id: string; text: string}[] = []
@@ -156,15 +158,17 @@ before(async () => {
     return madePost('t3_text', 'https://reddit.com/y', o.title)
   }
   s.get = async (name: string) =>
-    name === 'pinPosts'
-      ? pinPosts
-      : name === 'autoPost'
-        ? autoPost
-        : name === 'crewFlair'
-          ? crewFlair
-          : name === 'founderFlair'
-            ? founderFlair
-            : true
+    name in difficulty
+      ? difficulty[name]
+      : name === 'pinPosts'
+        ? pinPosts
+        : name === 'autoPost'
+          ? autoPost
+          : name === 'crewFlair'
+            ? crewFlair
+            : name === 'founderFlair'
+              ? founderFlair
+              : true
   r.getPostById = async (id: string) => ({
     delete: async () => {
       deleted.push(id)
@@ -330,6 +334,7 @@ beforeEach(() => {
   postData = undefined
   optedIn = false
   autoPost = true
+  difficulty = {}
   now = new Date('2026-11-14T12:00:00Z')
   eventsSwitch.on = false
   as('t2_ann', 'ann')
@@ -1154,6 +1159,7 @@ test('the feed card: puzzle number, solves today, and your streak and result', a
   assert.deepEqual(anon.body, {
     day: '2026-11-14',
     no: 318,
+    level: 2,
     loggedIn: false,
     solves: 0,
     played: 0,
@@ -2197,4 +2203,23 @@ test('junk from the browser gets a 4xx, never a crash, and never corrupts what p
     day.my.score === undefined || Number.isInteger(day.my.score),
     `score ${day.my.score}`,
   )
+})
+
+test("a day's cube follows the difficulty settings when it is made, and keeps them", async () => {
+  // Monday 7 December 2026 is a Hard day in the week's mix
+  now = new Date('2026-12-07T12:00:00Z')
+  difficulty = {hardDays: false, cluesMedium: 26, helpsMedium: 6}
+  const daily = await get<DailyRsp>(Endpoint.Daily)
+  assert.equal(daily.body.level, 1, 'Hard plays as Medium')
+  assert.equal(daily.body.helps, 6)
+  const p = await dayPuzzle('2026-12-07', 0)
+  const clues = p.given.filter(Boolean).length
+  assert.ok(clues >= 26 && clues <= 29, `${clues} clues`)
+  // a later change doesn't touch a cube already made
+  difficulty = {hardDays: true, helpsHard: 1}
+  const again = await get<DailyRsp>(Endpoint.Daily)
+  assert.equal(again.body.level, 1)
+  assert.equal(again.body.helps, 6)
+  const card = await get<CardRsp>(Endpoint.Card)
+  assert.equal(card.body.level, 1)
 })
