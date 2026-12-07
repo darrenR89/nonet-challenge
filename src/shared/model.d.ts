@@ -53,8 +53,6 @@ export declare const lines: number[][]
 export declare const TIERS: Tier[]
 export declare const PRACTICE: number
 export declare const LEVELS: Level[]
-/** How many helps a run at this level gets. */
-export declare function helpsFor(level: number): number
 export declare const PRACTICE_CLUES: number
 /** A clue band: the fewest numbers a cube starts with, and the most it may be given. */
 export type ClueBand = {lo: number; hi: number}
