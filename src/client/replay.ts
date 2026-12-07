@@ -104,11 +104,12 @@ async function main(): Promise<void> {
     .find(f => f.ev.kind === 'dial')
     ?.vals.filter(v => !v).length
   const stars = new Set(ev.flatMap(e => (e.kind === 'star' ? [e.cell] : [])))
-  // the ★ squares locked before any other square, which win their +50
+  // the ★ squares the player locked before any other square of their own, which win their +50.
+  // Suggested squares don't count either way.
   const starWon = new Set<number>()
   for (const e of ev) {
-    if (e.kind !== 'lock' && e.kind !== 'help-lock') continue
-    if (e.kind !== 'lock' || !stars.has(e.cell)) break
+    if (e.kind !== 'lock') continue
+    if (!stars.has(e.cell)) break
     starWon.add(e.cell)
   }
   const turnsTotal = ev.filter(e => e.kind === 'turn').length

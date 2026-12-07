@@ -73,6 +73,7 @@ import {
   cleanName,
   MAX_CHALLENGES,
 } from '../shared/duel.ts'
+import {helpsFor} from '../shared/model.js'
 import {isOffensive} from '../shared/names.ts'
 import {checkLog} from '../shared/replay.ts'
 import {resultCommentText} from '../shared/result.ts'
@@ -667,6 +668,7 @@ export function checkStats(
   s: Partial<RunStats> | undefined,
   blanks: number,
   elapsed: number,
+  level: number,
 ): RunStats {
   const n = (x: unknown, lo: number, hi: number, what: string): number => {
     if (typeof x !== 'number' || !Number.isFinite(x) || x < lo || x > hi)
@@ -679,7 +681,7 @@ export function checkStats(
     t2: n(s?.t2, 0, 86400, 'time'),
     blanks,
     wrong: Math.round(n(s?.wrong, 0, 500, 'wrong locks')),
-    hintsUsed: Math.round(n(s?.hintsUsed, 0, 3, 'hints')),
+    hintsUsed: Math.round(n(s?.hintsUsed, 0, helpsFor(level), 'hints')),
     starsWon: Math.round(n(s?.starsWon, 0, 3, 'stars')),
   }
   // a run can't take longer than the time since Play, nor fill faster than a person taps
@@ -762,7 +764,7 @@ async function routeScore(
   }
   const puzzle = await dayPuzzle(day, tier)
   const elapsed = (clock.now().getTime() - Number(rec.started ?? 0)) / 1000
-  const stats = checkStats(req.stats, blanksOf(puzzle), elapsed)
+  const stats = checkStats(req.stats, blanksOf(puzzle), elapsed, levelOf(day))
   // only a run whose move log replays to these numbers reaches the boards, the streak and flair
   const log = req.log
   const bad = log ? checkLog(puzzle, stats, log) : 'missing'
@@ -855,6 +857,7 @@ async function scoreDemoRun(
         req.stats,
         blanksOf(await dayPuzzle(day, tier)),
         (clock.now().getTime() - Number(rec.started ?? 0)) / 1000,
+        level,
       )
   const breakdown = scoreRun(level, tier, run)
   const total = req.forfeit ? 0 : Math.round(breakdown.total * penalty)

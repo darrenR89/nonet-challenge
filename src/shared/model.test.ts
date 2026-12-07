@@ -4,6 +4,7 @@ import {
   cells,
   clueCount,
   groups,
+  helpsFor,
   isDailyAnswer,
   LEVELS,
   layoutOf,
@@ -110,4 +111,11 @@ test('both lines of a ring share six squares, and each end repeats the other end
       }
     })
   }
+})
+
+test('Hard runs get five helps, the other levels three', () => {
+  assert.deepEqual(
+    [0, 1, 2].map(l => helpsFor(l)),
+    [3, 3, 5],
+  )
 })

@@ -116,3 +116,24 @@ test('misses, suggestions and ★ order are counted like the game counts them', 
     undefined,
   )
 })
+
+test('a suggested square before the ★ squares does not end the lock-first run', () => {
+  const {log, stats} = run()
+  const blanks = p.given.map((v, c) => (v ? -1 : c)).filter(c => c >= 0)
+  const other = at(
+    blanks.filter(c => !p.stars.includes(c)),
+    0,
+  )
+  // move that square's lock to just after the ★ marks, as a suggestion
+  const k = log.findIndex(
+    (c, n) => n % 2 === 1 && c === code.lock(other, at(p.sol, other)),
+  )
+  const moved = log.slice()
+  moved.splice(k - 1, 2)
+  const i =
+    moved.findIndex((c, n) => n % 2 === 1 && c === code.dial) +
+    1 +
+    2 * p.stars.length
+  moved.splice(i, 0, at(moved, i - 2), code.helpLock(other, at(p.sol, other)))
+  assert.equal(checkLog(p, {...stats, hintsUsed: 1}, moved), undefined)
+})

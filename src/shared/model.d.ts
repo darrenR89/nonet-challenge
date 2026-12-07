@@ -53,6 +53,8 @@ export declare const lines: number[][]
 export declare const TIERS: Tier[]
 export declare const PRACTICE: number
 export declare const LEVELS: Level[]
+/** How many helps a run at this level gets. */
+export declare function helpsFor(level: number): number
 export declare const PRACTICE_CLUES: number
 export declare function makeBase(level?: number): Base
 export declare function makeTier(
