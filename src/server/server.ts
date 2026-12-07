@@ -73,7 +73,6 @@ import {
   cleanName,
   MAX_CHALLENGES,
 } from '../shared/duel.ts'
-import {helpsFor} from '../shared/model.js'
 import {isOffensive} from '../shared/names.ts'
 import {checkLog} from '../shared/replay.ts'
 import {resultCommentText} from '../shared/result.ts'
@@ -81,7 +80,6 @@ import {
   addDays,
   dayKey,
   lastClosedWeek,
-  levelOf,
   maxTurns,
   msUntilNextDay,
   type RunStats,
@@ -133,7 +131,7 @@ import {
   setNudges,
   topCrews,
 } from './crews.ts'
-import {blanksOf, cubeNumber, dayPuzzle, ensureDay} from './cube.ts'
+import {blanksOf, cubeNumber, dayInfo, dayPuzzle, ensureDay} from './cube.ts'
 import {
   DEMO_SECONDS,
   type DemoMe,
@@ -508,11 +506,13 @@ async function routeDaily(): Promise<DailyRsp> {
   const my = uid
     ? await getMyDay(day, demoPost ? demoPostRun(uid) : runId(uid, asNew))
     : {tier: undefined, score: undefined, starsWon: undefined, retries: 0}
+  const info = await dayInfo(day)
   return {
     day,
     weekday: weekday(day),
     week: weekKey(day),
-    level: levelOf(day),
+    level: info.level,
+    helps: info.helps,
     puzzle: my.tier !== undefined ? await dayPuzzle(day, my.tier) : undefined,
     my,
     streak:
@@ -577,6 +577,7 @@ async function routeCard(): Promise<CardRsp> {
   return {
     day,
     no: cubeNumber(day),
+    level: (await dayInfo(day)).level,
     loggedIn: !!uid,
     solves: st.solves,
     played: (st.tiers ?? []).reduce((n, t) => n + t.picks, 0),
@@ -638,7 +639,7 @@ const DEMO_STATS: DayStats = {
 async function routeStart(req: StartReq): Promise<StartRsp> {
   const uid = await who()
   const day = today()
-  const level = levelOf(day)
+  const {level} = await dayInfo(day)
   if (typeof req.tier !== 'number' || !tierAllowed(level, req.tier))
     throw new HttpError(400, `Pick 0 to ${maxTurns(level)} turns.`)
   // logged out: today's cube to play, and an id to claim the run with after signing up
@@ -668,7 +669,7 @@ export function checkStats(
   s: Partial<RunStats> | undefined,
   blanks: number,
   elapsed: number,
-  level: number,
+  helps: number,
 ): RunStats {
   const n = (x: unknown, lo: number, hi: number, what: string): number => {
     if (typeof x !== 'number' || !Number.isFinite(x) || x < lo || x > hi)
@@ -681,7 +682,7 @@ export function checkStats(
     t2: n(s?.t2, 0, 86400, 'time'),
     blanks,
     wrong: Math.round(n(s?.wrong, 0, 500, 'wrong locks')),
-    hintsUsed: Math.round(n(s?.hintsUsed, 0, helpsFor(level), 'hints')),
+    hintsUsed: Math.round(n(s?.hintsUsed, 0, helps, 'hints')),
     starsWon: Math.round(n(s?.starsWon, 0, 3, 'stars')),
   }
   // a run can't take longer than the time since Play, nor fill faster than a person taps
@@ -736,7 +737,7 @@ async function routeScore(
       409,
       `Today is set to ${tier} turn${tier === 1 ? '' : 's'}.`,
     )
-  const level = levelOf(day)
+  const {level, helps} = await dayInfo(day)
   const penalty = Number(rec.retries ?? 0) > 0 ? RETRY_MULT : 1
   if (req.forfeit) {
     // giving up uses today's run: nothing on the boards, and no later run counts
@@ -764,7 +765,7 @@ async function routeScore(
   }
   const puzzle = await dayPuzzle(day, tier)
   const elapsed = (clock.now().getTime() - Number(rec.started ?? 0)) / 1000
-  const stats = checkStats(req.stats, blanksOf(puzzle), elapsed, levelOf(day))
+  const stats = checkStats(req.stats, blanksOf(puzzle), elapsed, helps)
   // only a run whose move log replays to these numbers reaches the boards, the streak and flair
   const log = req.log
   const bad = log ? checkLog(puzzle, stats, log) : 'missing'
@@ -849,7 +850,7 @@ async function scoreDemoRun(
       409,
       `Today is set to ${tier} turn${tier === 1 ? '' : 's'}.`,
     )
-  const level = levelOf(day)
+  const {level, helps} = await dayInfo(day)
   const penalty = Number(rec.retries ?? 0) > 0 ? RETRY_MULT : 1
   const run = req.forfeit
     ? ZERO_RUN
@@ -857,7 +858,7 @@ async function scoreDemoRun(
         req.stats,
         blanksOf(await dayPuzzle(day, tier)),
         (clock.now().getTime() - Number(rec.started ?? 0)) / 1000,
-        level,
+        helps,
       )
   const breakdown = scoreRun(level, tier, run)
   const total = req.forfeit ? 0 : Math.round(breakdown.total * penalty)
@@ -1251,7 +1252,7 @@ async function routeReplay(): Promise<ReplayRsp> {
       name: play.name,
       day: play.day,
       cubeNo: cubeNumber(play.day),
-      level: levelOf(play.day),
+      level: (await dayInfo(play.day)).level,
       tier: play.tier,
       score: play.score,
       time: play.time,

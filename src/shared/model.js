@@ -91,9 +91,6 @@ const PRACTICE=4;
 // Clue bands come from 400 test cubes: research in nonet-research/difficulty-baseline. In December 2026 every
 // band was raised by about two clues to make each level a little easier.
 const LEVELS=[{name:'Easy',lo:22,hi:24},{name:'Medium',lo:18,hi:21},{name:'Hard',lo:15,hi:17}];
-// helps a run gets (Suggest a move and Flatten cube share them): Hard gets two more
-const HELPS=[3,3,5];
-const helpsFor=level=>HELPS[level]??3;
 // practice cubes start half filled
 const PRACTICE_CLUES=27;
 const sameLayer=(m,n)=>m[0]===n[0]&&m[1]===n[1];
@@ -127,8 +124,9 @@ function addClues(base,lo,hi){
   return singlesOnly(given)?{sol,given}:null;
 }
 // the day's cube at a level: the full answer and its clues. Every tier is built from it.
-function makeBase(level=0){
-  const {lo,hi}=LEVELS[level]??LEVELS[0];
+// band overrides the level's clue band (the subreddit's difficulty settings).
+function makeBase(level=0,band){
+  const {lo,hi}=band??LEVELS[level]??LEVELS[0];
   // a new removal order is cheap; a new answer is not, so try a few orders on each answer
   return withLayout(layoutOf(level),()=>{for(;;){const sol=answerIn(0);for(let t=0;t<30;t++){const b=addClues(minimize(sol),lo,hi);if(b)return b}}});
 }
@@ -159,8 +157,8 @@ function makePractice(){return withLayout('mirror',()=>{
 // an unscored cube made on this device (offline, or not logged in)
 function makePuzzle(tier,level=0){return tier===PRACTICE?makePractice():makeTier(makeBase(level),tier,level)}
 // a seeded day: the same base and tiers on every device for the same seed
-function makeDay(seed,level=0){
-  const base=withSeed(seed,()=>makeBase(level));
+function makeDay(seed,level=0,band){
+  const base=withSeed(seed,()=>makeBase(level,band));
   return{base,level,tiers:[0,1,2,3].map(t=>withSeed(`${seed}:t${t}`,()=>makeTier(base,t,level)))};
 }
 
@@ -173,4 +171,4 @@ function singlesOrder(g0){const g=g0.slice(),order=[];
     if(found<0)break;g[found]=fd;order.push(found)}
   return order}
 
-export {LAYOUTS,layoutOf,setLayout,getLayout,withLayout,F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ringOf,ringCells,isOverlap,shuffle,solveCount,rotV,rotCell,turnArr,randomTurn,TIERS,sameLayer,makePuzzle,helpsFor,singlesOrder,makeBase,makeTier,makeDay,pickStars,withSeed,fingerprint,PRACTICE,LEVELS,PRACTICE_CLUES,makePractice,isDailyAnswer,clueCount,singlesOnly};
+export {LAYOUTS,layoutOf,setLayout,getLayout,withLayout,F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ringOf,ringCells,isOverlap,shuffle,solveCount,rotV,rotCell,turnArr,randomTurn,TIERS,sameLayer,makePuzzle,singlesOrder,makeBase,makeTier,makeDay,pickStars,withSeed,fingerprint,PRACTICE,LEVELS,PRACTICE_CLUES,makePractice,isDailyAnswer,clueCount,singlesOnly};

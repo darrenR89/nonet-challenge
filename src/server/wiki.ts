@@ -215,7 +215,7 @@ Drag anywhere to turn the whole cube and look at its other sides.
 
 ## Helpers
 
-You get 3 helpers per cube, or 5 on a Hard day. Using none adds 100 points.
+You get a few helpers per cube: 3 on an Easy day, 4 on Medium and 5 on Hard, unless the mods here set other numbers. The game shows how many you have. Using none adds 100 points.
 
 - **Suggest a move** shows a turn to make while dialling in. While filling in, it locks in a square where only one number fits.
 - **Flatten cube** stops the clock for 5 seconds while you tap a square, then lays its two lines out flat for 20 seconds, with the numbers its dashed squares allow.
@@ -370,7 +370,7 @@ ${[
   ),
   q(
     'Why was yesterday Hard and today Easy?',
-    `Each week has two Easy days, three Medium and two Hard, shuffled into a random order. See ${link(sub, 'scoring')}.`,
+    `Each week has two Easy days, three Medium and two Hard, shuffled into a random order. The mods can switch Hard days off, and then they play as Medium. See ${link(sub, 'scoring')}.`,
   ),
   q(
     'Does pausing stop the clock?',

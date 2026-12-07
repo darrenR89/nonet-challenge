@@ -214,8 +214,11 @@ function showDate(day: string): void {
   )
 }
 
-function showDay(day: string, no: number | undefined): void {
-  const level = levelOf(day)
+function showDay(
+  day: string,
+  no: number | undefined,
+  level = levelOf(day),
+): void {
   showDate(day)
   const max = maxScore(level).toLocaleString('en-GB')
   if ($('max')) ($('max') as HTMLElement).textContent = max
@@ -324,7 +327,7 @@ void cardP.then(card => {
   // the numbers are in (or won't come): the drawn frame gives way to the cover
   document.body.classList.remove('is-loading')
   if (!card) return
-  showDay(card.day, card.no)
+  showDay(card.day, card.no, card.level)
   // an older day's post keeps its own date and can't be played: it points to today's cube and its own leaderboard
   if (card.past) {
     const missed = $('missed')

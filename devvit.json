@@ -163,6 +163,48 @@
         "helpText": "Each Monday, posts the week's best run as a replay that plays it back. Players can switch off being featured in the game.",
         "defaultValue": true
       },
+      "hardDays": {
+        "type": "boolean",
+        "label": "Include Hard days",
+        "helpText": "Each week has two Hard days. When this is off, they play as Medium. Changes apply to cubes not made yet, usually from tomorrow's; a cube already made never changes.",
+        "defaultValue": false
+      },
+      "cluesEasy": {
+        "type": "number",
+        "label": "Starting numbers on an Easy cube",
+        "helpText": "The fewest numbers an Easy cube starts with (13 to 40). A couple more may be added so it never needs guessing. More numbers make it easier. Applies from the next cube made.",
+        "defaultValue": 22
+      },
+      "cluesMedium": {
+        "type": "number",
+        "label": "Starting numbers on a Medium cube",
+        "helpText": "The fewest numbers a Medium cube starts with (13 to 40). Applies from the next cube made.",
+        "defaultValue": 18
+      },
+      "cluesHard": {
+        "type": "number",
+        "label": "Starting numbers on a Hard cube",
+        "helpText": "The fewest numbers a Hard cube starts with (13 to 40). Applies from the next cube made.",
+        "defaultValue": 15
+      },
+      "helpsEasy": {
+        "type": "number",
+        "label": "Helps on an Easy day",
+        "helpText": "How many times a player can use Suggest a move or Flatten cube (0 to 9). Applies from the next cube made.",
+        "defaultValue": 3
+      },
+      "helpsMedium": {
+        "type": "number",
+        "label": "Helps on a Medium day",
+        "helpText": "How many times a player can use Suggest a move or Flatten cube (0 to 9). Applies from the next cube made.",
+        "defaultValue": 4
+      },
+      "helpsHard": {
+        "type": "number",
+        "label": "Helps on a Hard day",
+        "helpText": "How many times a player can use Suggest a move or Flatten cube (0 to 9). Applies from the next cube made.",
+        "defaultValue": 5
+      },
       "crewFlair": {
         "type": "boolean",
         "label": "Show crew names in user flair",
