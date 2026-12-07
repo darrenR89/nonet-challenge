@@ -215,7 +215,7 @@ Drag anywhere to turn the whole cube and look at its other sides.
 
 ## Helpers
 
-You get 3 helpers per cube. Using none adds 100 points.
+You get 3 helpers per cube, or 5 on a Hard day. Using none adds 100 points.
 
 - **Suggest a move** shows a turn to make while dialling in. While filling in, it locks in a square where only one number fits.
 - **Flatten cube** stops the clock for 5 seconds while you tap a square, then lays its two lines out flat for 20 seconds, with the numbers its dashed squares allow.

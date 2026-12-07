@@ -88,8 +88,12 @@ const TIERS=[{name:'No turns',k:0},{name:'1 turn',k:1},{name:'2 turns',k:2},{nam
 const PRACTICE=4;
 // a day's fill difficulty, set by how many clues it starts with. Every level can be filled by singles alone
 // (a square with one digit left, or a digit with one place left); fewer clues means fewer of those to start from.
-// Clue bands come from 400 test cubes: research in nonet-research/difficulty-baseline.
-const LEVELS=[{name:'Easy',lo:20,hi:22},{name:'Medium',lo:16,hi:19},{name:'Hard',lo:13,hi:15}];
+// Clue bands come from 400 test cubes: research in nonet-research/difficulty-baseline. In December 2026 every
+// band was raised by about two clues to make each level a little easier.
+const LEVELS=[{name:'Easy',lo:22,hi:24},{name:'Medium',lo:18,hi:21},{name:'Hard',lo:15,hi:17}];
+// helps a run gets (Suggest a move and Flatten cube share them): Hard gets two more
+const HELPS=[3,3,5];
+const helpsFor=level=>HELPS[level]??3;
 // practice cubes start half filled
 const PRACTICE_CLUES=27;
 const sameLayer=(m,n)=>m[0]===n[0]&&m[1]===n[1];
@@ -169,4 +173,4 @@ function singlesOrder(g0){const g=g0.slice(),order=[];
     if(found<0)break;g[found]=fd;order.push(found)}
   return order}
 
-export {LAYOUTS,layoutOf,setLayout,getLayout,withLayout,F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ringOf,ringCells,isOverlap,shuffle,solveCount,rotV,rotCell,turnArr,randomTurn,TIERS,sameLayer,makePuzzle,singlesOrder,makeBase,makeTier,makeDay,pickStars,withSeed,fingerprint,PRACTICE,LEVELS,PRACTICE_CLUES,makePractice,isDailyAnswer,clueCount,singlesOnly};
+export {LAYOUTS,layoutOf,setLayout,getLayout,withLayout,F,k3,key,cells,idx,faceOfNormal,axisOf,groups,lines,N,peers,lineIdxOf,ringOf,ringCells,isOverlap,shuffle,solveCount,rotV,rotCell,turnArr,randomTurn,TIERS,sameLayer,makePuzzle,helpsFor,singlesOrder,makeBase,makeTier,makeDay,pickStars,withSeed,fingerprint,PRACTICE,LEVELS,PRACTICE_CLUES,makePractice,isDailyAnswer,clueCount,singlesOnly};
