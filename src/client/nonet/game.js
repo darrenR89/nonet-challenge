@@ -34,7 +34,8 @@ F.forEach((f,fi)=>{
 // a solid core just inside the faces, with square corners, so the rounded faces leave no gap where three meet.
 // It comes after the faces, so .face:nth-child still counts faces only.
 F.forEach(f=>{const c=document.createElement('div');c.className='core';c.style.transform=f.t.replace('translateZ(var(--h))','translateZ(calc(var(--h) - 4px))');cubeEl.appendChild(c)});
-let scaleK=1;const setH=()=>{const st=document.getElementById('stage');scaleK=Math.max(.6,Math.min(1.7,Math.min(st.clientWidth,st.clientHeight)/290));apply()};
+// the cube scales with its area; on the shortest phones it may go down to 45% so it never runs under the controls
+let scaleK=1;const setH=()=>{const st=document.getElementById('stage');scaleK=Math.max(.45,Math.min(1.7,Math.min(st.clientWidth,st.clientHeight)/290));apply()};
 const $=id=>document.getElementById(id);
 
 // ---------- state ----------
@@ -767,6 +768,8 @@ function render(){
   music.update({stage,progress:stage===1?home/nClues:tot?1-left/tot:1,lines:stage===2?lines.reduce((n,l)=>n+(complete(l)?1:0),0):0,gaveUp});
   showTip();
   $('padbox').hidden=stage!==2;
+  // while turning or filling in, the screen is locked in place so a stray swipe can't scroll the top out of view
+  document.documentElement.classList.toggle('playing',stage===1||stage===2);
   $('suggest').disabled=hintsLeft<=0;$('suggest').hidden=isPrac()||stage===3||!P;
   $('flatBtn').disabled=hintsLeft<=0||flatOn;$('flatBtn').hidden=$('hCount').hidden=$('suggest').hidden;
   $('hN').textContent=`${hintsLeft}/3`;
@@ -829,10 +832,16 @@ function updateStatus(){
 // from the square, and a beat later the padlock shudders and the count goes up.
 // tips: no helper text in a scored run (it's all under ?). Practice shows one tip at a time, rotating.
 const TIPS={1:['Tap a square, then use the arrows on its edges to rotate it horizontally or vertically.','Spot the same number twice on a face or a line? That\'s a conflict to correct.','Lines glow once nothing in it conflicts.','Fewest turns scores best, so look before you turn.'],
-  2:['Pencil digits in as notes, or switch to Lock in when you\'re sure.','A wrong lock shakes, doesn\'t stay, and costs 25 points.','Every face holds 1 to 9 once, and so does each line of nine around the cube.','Tap a square to light up its two lines in blue. Tap again where two lines overlap to switch.','A line\'s middle face holds the same three digits as three squares across the cube. Tap one of those middle squares and both sets are dashed.','Start where only one digit fits.','6 and 9 carry a yellow bar along their foot, so you can tell which way up they are.']};
+  // Fill in tips sit in the narrow space beside the pencil and lock-in tabs, so each is kept to a short line
+  2:['Pencil in notes. Switch to ✓ when you\'re sure.','A wrong lock shakes off and costs 25 points.','Each face and each line of nine holds 1 to 9.','Tap a square to light up its two lines.','Tap again where two lines cross to switch.','Tap a middle square: its matches are dashed.','Start where only one digit fits.','6 and 9 have a yellow bar along the foot.']};
+
 let tipN=0,tipStage=0;
-function showTip(){const h=$('hint'),list=isPrac()&&stage<3?TIPS[stage]:null;h.hidden=!list;if(!list)return;
-  if(tipStage!==stage){tipStage=stage;tipN=0}h.textContent=`Tip · ${list[tipN%list.length]}`}
+// in Fill in the tip moves up beside the pad's tabs, where it can't fall behind the pad; while turning it sits under the cube
+const hintHome=$('hint').nextElementSibling;
+function showTip(){const h=$('hint'),list=isPrac()&&stage<3?TIPS[stage]:null;h.hidden=!list;
+  const box=$('padbox');if(stage===2){if(h.parentNode!==box)box.prepend(h)}else if(h.parentNode===box)hintHome.before(h);
+  if(!list)return;
+  if(tipStage!==stage){tipStage=stage;tipN=0}h.textContent=stage===2?list[tipN%list.length]:`Tip · ${list[tipN%list.length]}`}
 setInterval(()=>{if(!isPrac()||stage===3||$('hint').hidden)return;tipN++;const h=$('hint');h.classList.remove('tipin');void h.offsetWidth;h.classList.add('tipin');showTip()},7000);
 // the wrong-lock count is no longer shown during play: a miss still shakes the square and shows its penalty
 function showMisses(){}

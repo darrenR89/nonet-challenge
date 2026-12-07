@@ -503,6 +503,10 @@ button.danger{border-color:var(--beni);color:var(--beni)}
 .padbox{position:fixed;z-index:20;left:0;right:0;bottom:0;margin:0 auto;width:min(560px,calc(100% - 24px));box-sizing:border-box;
   border-bottom:0;border-radius:0 var(--r) 0 0;padding-bottom:max(8px,env(safe-area-inset-bottom));box-shadow:0 -12px 24px rgb(0 0 0 / .35)}
 .wrap:has(.padbox:not([hidden])){padding-bottom:calc(var(--padH,180px) + 44px)}
+/* in Fill in the practice tip sits in the empty strip beside the pencil and lock-in tabs, so it can't fall behind the pad */
+.padbox>.hint{position:absolute;left:108px;right:0;bottom:100%;height:36px;min-height:0;padding:0 2px 3px 8px;box-sizing:border-box;
+  display:flex;align-items:flex-end;text-align:left;font-size:12px;line-height:1.3;overflow:hidden}
+.padbox>.hint[hidden]{display:none}
 /* wide screens: the pad stands in a column to the right of the board instead of along the bottom,
    as a 3 by 3 keypad with clear underneath. The board keeps its width and the pair is centred together. */
 @media (min-width:880px) and (min-aspect-ratio:5/4){
@@ -523,6 +527,11 @@ button.danger{border-color:var(--beni);color:var(--beni)}
 /* the room's faint grid fades out past the cube; it must never make the page taller than the screen */
 .wrap{overflow:visible clip}
 .stage{flex:1 1 auto;height:auto;min-height:min(80vw,320px)}
+/* while turning or filling in, the screen doesn't scroll: the page is exactly the screen's height and the cube's area
+   gives up height instead, so a stray swipe can't push the top bar out of view on a short phone */
+html.playing,html.playing body{height:100%;overflow:hidden;overscroll-behavior:none}
+html.playing .wrap{height:100svh;min-height:0}
+html.playing .stage{min-height:0}
 /* the share card's preview in the share dialog */
 .modal .body img.sharecard{display:block;width:auto;max-width:100%;height:auto;max-height:min(56vh,525px);margin:0 auto 10px;border-radius:10px;border:1px solid var(--edge)}
 .modal .body p.meta{font-size:13px;color:var(--lead)}
