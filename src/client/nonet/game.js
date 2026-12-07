@@ -904,7 +904,7 @@ const facing=fi=>viewNormal(fi)[2];
 // shows the next turn home as a pulsing arrow; free in Practice, otherwise it uses one of the three
 // a Fill in suggestion finds a square where only one digit fits and locks that digit in for you.
 // The square pulses three times, holds its gold mark a moment, then goes back to a normal square.
-// A suggested lock-first square doesn't win its bonus; any other suggested square ends the lock-first run.
+// A suggested square never wins a lock-first bonus and never ends the lock-first run: only your own locks do.
 function hintSquare(){const sol=answer();
   const order=singlesOrder(vals);let c=order[0];
   if(c===undefined){let best=10;for(let i=0;i<N;i++)if(!vals[i]){const n=peers[i].reduce((m,p)=>vals[p]?m&~(1<<vals[p]):m,0x3FE).toString(2).split('1').length-1;if(n<best){best=n;c=i}}}
@@ -913,7 +913,7 @@ function hintSquare(){const sol=answer();
   sel=c;selFace=fi;hintArrow=null;focusFace(fi);render();
   hintCell=c;
   logMove(sol?logCode.helpLock(c,sol[c]):logCode.help);
-  if(sol){if(!stars.has(c))regularLocked=true;vals[c]=sol[c];pm[c]=0;music.sfx('lock');buzz(10)}
+  if(sol){vals[c]=sol[c];pm[c]=0;music.sfx('lock');buzz(10)}
   render();if(stage!==2)return;const marks=()=>[...stickers[c],...document.querySelectorAll(`#net .st[data-c="${c}"]`)];
   marks().forEach(el=>{el.classList.remove('hintme','hintquiet');el.style.animation='';void el.offsetWidth;el.classList.add('hintme')});
   setTimeout(()=>{if(hintCell===c)marks().forEach(el=>el.classList.add('hintquiet'))},HINT_PULSE);

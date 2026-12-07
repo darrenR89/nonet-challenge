@@ -148,8 +148,10 @@ export function checkLog(
         if (g[e.cell]) return 'lock on a full square'
         g[e.cell] = e.digit
         if (e.kind === 'help-lock') help++
+        // a suggested square never wins a ★ and never ends the lock-first run; only the player's own locks do
+        if (e.kind !== 'lock') continue
         if (!stars.has(e.cell)) regular = true
-        else if (e.kind === 'lock' && !regular) starsWon++
+        else if (!regular) starsWon++
       } else return 'out of order'
     }
     if (g.some(v => !v) || !clashFree(g)) return 'not solved'
